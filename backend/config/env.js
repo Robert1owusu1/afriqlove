@@ -25,6 +25,8 @@ const isOrigin = (value) => {
   }
 };
 
+export const isLocalDatabase = (host) => ['localhost', '127.0.0.1', '::1'].includes(host);
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -72,6 +74,7 @@ const schema = z
       fail('PAYSTACK_SECRET_KEY', 'must be a test key outside production');
     }
     if (env.NODE_ENV === 'production') {
+      if (!env.DB_SSL && !isLocalDatabase(env.DB_HOST)) fail('DB_SSL', 'must be true for a database on another computer');
       if (!env.PAYSTACK_SECRET_KEY) fail('PAYSTACK_SECRET_KEY', 'is required in production');
       if (!env.FRONTEND_URL.every((origin) => origin.startsWith('https://'))) {
         fail('FRONTEND_URL', 'must use https in production');

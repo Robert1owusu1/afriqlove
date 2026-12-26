@@ -1,6 +1,6 @@
 // Database pool and transaction helper.
 import mysql from 'mysql2/promise';
-import { env } from './env.js';
+import { env, isLocalDatabase } from './env.js';
 
 export const dbConfig = {
   host: env.DB_HOST,
@@ -10,6 +10,8 @@ export const dbConfig = {
   port: env.DB_PORT,
   // Hosted databases such as TiDB Cloud only accept encrypted connections.
   ...(env.DB_SSL && { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } }),
+  // Safe only on this computer, where nobody can sit between the server and the database.
+  ...(!env.DB_SSL && isLocalDatabase(env.DB_HOST) && { allowPublicKeyRetrieval: true }),
 };
 
 const pool = mysql.createPool({
