@@ -1,48 +1,25 @@
-// utils/emailService.js - FIXED FOR NODEMAILER V7
+// utils/emailService.js
 import nodemailer from 'nodemailer';
-import crypto from 'crypto';
+import { env, primaryFrontendUrl } from '../config/env.js';
 
-// Create transporter - Fixed for nodemailer v7
+let transporter = null;
+// Tests replace the transport so no real email is sent.
+export const setTransport = (transport) => { transporter = transport; };
+
 const createTransporter = () => {
-  // Debug log
-  console.log('Creating email transporter...');
-  
-  const config = {
-    service: process.env.EMAIL_SERVICE || 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASSWORD,
-    },
-  };
-  
-  console.log('Email config:', {
-    service: config.service,
-    user: config.auth.user,
-    passLength: config.auth.pass?.length
-  });
-
-  try {
-    const transporter = nodemailer.createTransport(config);
-    console.log('✅ Transporter created successfully');
-    return transporter;
-  } catch (error) {
-    console.error('❌ Failed to create transporter:', error);
-    throw error;
+  if (!transporter) {
+    if (!env.EMAIL_USER) throw Object.assign(new Error('Email is not set up'), { code: 'EMAIL_NOT_CONFIGURED' });
+    transporter = nodemailer.createTransport({
+      service: env.EMAIL_SERVICE ?? 'gmail',
+      auth: { user: env.EMAIL_USER, pass: env.EMAIL_PASSWORD },
+    });
   }
+  return transporter;
 };
 
-// Generate 6-digit OTP
-export const generateOTP = () => {
-  return crypto.randomInt(100000, 999999).toString();
-};
-
-// Calculate OTP expiry time
-export const getOTPExpiry = () => {
-  const minutes = parseInt(process.env.OTP_EXPIRY_MINUTES) || 10;
-  const expiry = new Date();
-  expiry.setMinutes(expiry.getMinutes() + minutes);
-  return expiry;
-};
+// Names are typed by customers, so they are escaped before going into HTML.
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 // ============================================
 // EMAIL VERIFICATION EMAILS
@@ -55,7 +32,7 @@ export const sendOTPEmail = async (email, firstName, otp) => {
   const transporter = createTransporter();
 
   const mailOptions = {
-    from: process.env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
+    from: env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
     to: email,
     subject: 'Email Verification - Branding House',
     html: `
@@ -79,20 +56,20 @@ export const sendOTPEmail = async (email, firstName, otp) => {
             <p>Email Verification</p>
           </div>
           <div class="content">
-            <h2>Hello ${firstName}!</h2>
+            <h2>Hello ${escapeHtml(firstName)}!</h2>
             <p>Thank you for registering with Branding House. Please use the OTP below to verify your email address:</p>
             
             <div class="otp-box">
               <p style="margin: 0; color: #666; font-size: 14px;">Your OTP Code:</p>
               <div class="otp-code">${otp}</div>
-              <p style="margin: 10px 0 0 0; color: #666; font-size: 12px;">Valid for ${process.env.OTP_EXPIRY_MINUTES || 10} minutes</p>
+              <p style="margin: 10px 0 0 0; color: #666; font-size: 12px;">Valid for ${env.OTP_EXPIRY_MINUTES} minutes</p>
             </div>
             
             <p><strong>⚠️ Important:</strong></p>
             <ul>
               <li>Do not share this OTP with anyone</li>
               <li>Our team will never ask for your OTP</li>
-              <li>This code expires in ${process.env.OTP_EXPIRY_MINUTES || 10} minutes</li>
+              <li>This code expires in ${env.OTP_EXPIRY_MINUTES} minutes</li>
             </ul>
             
             <p>If you didn't request this verification, please ignore this email.</p>
@@ -108,12 +85,9 @@ export const sendOTPEmail = async (email, firstName, otp) => {
   };
 
   try {
-    console.log(`📧 Sending OTP email to ${email}...`);
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`✅ OTP email sent: ${info.messageId}`);
+    await transporter.sendMail(mailOptions);
     return true;
   } catch (error) {
-    console.error('❌ Error sending OTP email:', error);
     throw new Error(`Failed to send verification email: ${error.message}`);
   }
 };
@@ -125,7 +99,7 @@ export const sendWelcomeEmail = async (email, firstName) => {
   const transporter = createTransporter();
 
   const mailOptions = {
-    from: process.env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
+    from: env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
     to: email,
     subject: 'Welcome to Branding House! 🎉',
     html: `
@@ -147,7 +121,7 @@ export const sendWelcomeEmail = async (email, firstName) => {
             <h1>🎉 Welcome to Branding House!</h1>
           </div>
           <div class="content">
-            <h2>Hi ${firstName}!</h2>
+            <h2>Hi ${escapeHtml(firstName)}!</h2>
             <p>Your email has been successfully verified. Welcome to the Branding House family!</p>
             <p>You can now enjoy:</p>
             <ul>
@@ -157,7 +131,7 @@ export const sendWelcomeEmail = async (email, firstName) => {
               <li>✅ Special offers and discounts</li>
             </ul>
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}" class="button">Start Shopping</a>
+              <a href="${primaryFrontendUrl}" class="button">Start Shopping</a>
             </div>
             <p>If you have any questions, feel free to contact our support team.</p>
           </div>
@@ -172,11 +146,8 @@ export const sendWelcomeEmail = async (email, firstName) => {
   };
 
   try {
-    console.log(`📧 Sending welcome email to ${email}...`);
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`✅ Welcome email sent: ${info.messageId}`);
-  } catch (error) {
-    console.error('❌ Error sending welcome email:', error);
+    await transporter.sendMail(mailOptions);
+  } catch {
     // Don't throw error - welcome email is not critical
   }
 };
@@ -192,10 +163,10 @@ export const sendPasswordResetEmail = async (email, firstName, resetToken) => {
   const transporter = createTransporter();
   
   // Create reset URL
-  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password/${resetToken}`;
+  const resetUrl = `${primaryFrontendUrl}/reset-password/${resetToken}`;
 
   const mailOptions = {
-    from: process.env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
+    from: env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
     to: email,
     subject: 'Password Reset Request - Branding House',
     html: `
@@ -219,7 +190,7 @@ export const sendPasswordResetEmail = async (email, firstName, resetToken) => {
             <h1>🔐 Password Reset Request</h1>
           </div>
           <div class="content">
-            <h2>Hello ${firstName},</h2>
+            <h2>Hello ${escapeHtml(firstName)},</h2>
             <p>We received a request to reset your password for your Branding House account.</p>
             
             <p>Click the button below to reset your password:</p>
@@ -258,12 +229,9 @@ export const sendPasswordResetEmail = async (email, firstName, resetToken) => {
   };
 
   try {
-    console.log(`📧 Sending password reset email to ${email}...`);
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`✅ Password reset email sent: ${info.messageId}`);
+    await transporter.sendMail(mailOptions);
     return true;
   } catch (error) {
-    console.error('❌ Error sending password reset email:', error);
     console.error('Error details:', {
       code: error.code,
       command: error.command,
@@ -280,7 +248,7 @@ export const sendPasswordResetConfirmation = async (email, firstName) => {
   const transporter = createTransporter();
 
   const mailOptions = {
-    from: process.env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
+    from: env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
     to: email,
     subject: 'Password Changed Successfully - Branding House',
     html: `
@@ -304,20 +272,20 @@ export const sendPasswordResetConfirmation = async (email, firstName) => {
             <h1>Password Changed Successfully</h1>
           </div>
           <div class="content">
-            <h2>Hi ${firstName},</h2>
+            <h2>Hi ${escapeHtml(firstName)},</h2>
             <p>Your password has been changed successfully.</p>
             
             <p><strong>Details:</strong></p>
             <ul>
               <li>Changed at: ${new Date().toLocaleString()}</li>
-              <li>Account: ${email}</li>
+              <li>Account: ${escapeHtml(email)}</li>
             </ul>
             
             <p><strong>⚠️ Didn't make this change?</strong></p>
             <p>If you didn't reset your password, please contact our support team immediately to secure your account.</p>
             
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/login" class="button">Login to Your Account</a>
+              <a href="${primaryFrontendUrl}/login" class="button">Login to Your Account</a>
             </div>
             
             <p style="color: #666; font-size: 14px;">Best regards,<br>The Branding House Team</p>
@@ -333,11 +301,20 @@ export const sendPasswordResetConfirmation = async (email, firstName) => {
   };
 
   try {
-    console.log(`📧 Sending password reset confirmation to ${email}...`);
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`✅ Password reset confirmation sent: ${info.messageId}`);
-  } catch (error) {
-    console.error('❌ Error sending confirmation email:', error);
+    await transporter.sendMail(mailOptions);
+  } catch {
     // Don't throw - confirmation email is not critical
   }
+};
+
+/**
+ * Tell the old address that the account email was changed
+ */
+export const sendEmailChangedNotice = async (email, firstName) => {
+  await createTransporter().sendMail({
+    from: env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
+    to: email,
+    subject: 'Your account email was changed',
+    text: `Hello ${firstName},\n\nThe email address on your account was changed. If this was not you, contact us straight away.`,
+  });
 };
