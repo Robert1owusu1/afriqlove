@@ -1,20 +1,15 @@
-// config/db.js
-import mysql from "mysql2/promise";
-import dotenv from "dotenv";
+// Database pool and transaction helper.
+import mysql from 'mysql2/promise';
+import { env } from './env.js';
 
-dotenv.config();
-
-// Shared by the pool and initDatabase
 export const dbConfig = {
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  port: process.env.DB_PORT || 3306,
-  // Hosted databases such as TiDB Cloud only accept encrypted connections
-  ...(process.env.DB_SSL === "true" && {
-    ssl: { minVersion: "TLSv1.2", rejectUnauthorized: true },
-  }),
+  host: env.DB_HOST,
+  user: env.DB_USER,
+  password: env.DB_PASSWORD,
+  database: env.DB_NAME,
+  port: env.DB_PORT,
+  // Hosted databases such as TiDB Cloud only accept encrypted connections.
+  ...(env.DB_SSL && { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } }),
 };
 
 const pool = mysql.createPool({
@@ -24,17 +19,20 @@ const pool = mysql.createPool({
   queueLimit: 0,
 });
 
-const connectDB = async () => {
+// Runs work(connection) in a transaction: commits on success, rolls back on error.
+export const withTransaction = async (work) => {
+  const connection = await pool.getConnection();
   try {
-    const connection = await pool.getConnection();
-    console.log("MySQL Connected Successfully");
-    connection.release();
+    await connection.beginTransaction();
+    const result = await work(connection);
+    await connection.commit();
+    return result;
   } catch (error) {
-    console.error("MySQL Connection Failed:", error.message);
-    process.exit(1);
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
   }
 };
 
-// Export pool as default
 export default pool;
-export { connectDB };
