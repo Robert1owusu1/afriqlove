@@ -126,8 +126,10 @@ test('a new email needs the password and only takes effect once confirmed', asyn
   await settle();
   assert.equal(app.emails.at(-1).to, 'new@example.com');
   assert.equal((await api.get('/api/users/profile')).json.email, user.email);
+  const oldLink = await app.User.createResetToken(user.id);
   assert.equal((await api.post('/api/users/verify-email', { otp: lastCode() })).status, 200);
   assert.equal((await api.get('/api/users/profile')).json.email, 'new@example.com');
+  assert.equal(await app.User.findByResetToken(oldLink), null); // links sent to the old address stop working
   await settle();
   assert.equal(app.emails.at(-1).to, user.email); // the old address is told
 });
@@ -157,6 +159,21 @@ test('OAuth uses state and links only confirmed emails', async () => {
   await findOrCreateOAuthUser('google', { id: 'victim', emails: [{ value: 'victim@example.com', verified: true }], _json: {} });
   assert.equal((await squatter.api.get('/api/users/profile')).status, 401);
   assert.equal((await app.client().post('/api/users/auth', { email: 'victim@example.com', password: PASSWORD })).status, 401);
+});
+
+test('resetting a password removes a social login made by someone who never proved the address', async () => {
+  const { findOrCreateOAuthUser } = await import('../config/passPort.js');
+  const attacker = { id: 'attacker', emails: [{ value: 'owner@example.com' }], displayName: 'Bad Actor' };
+  const { id } = await findOrCreateOAuthUser('facebook', attacker);
+  const token = await app.User.createResetToken(id);
+  assert.ok(await app.User.resetPassword(token, 'Another-pass-1'));
+  await assert.rejects(findOrCreateOAuthUser('facebook', attacker), /password/);
+
+  // A confirmed Google login survives a password reset.
+  const google = { id: 'real', emails: [{ value: 'real@example.com', verified: true }], displayName: 'Real Owner' };
+  const real = await findOrCreateOAuthUser('google', google);
+  assert.ok(await app.User.resetPassword(await app.User.createResetToken(real.id), 'Another-pass-1'));
+  assert.equal((await findOrCreateOAuthUser('google', google)).id, real.id);
 });
 
 test('nothing secret or personal is logged', async (t) => {

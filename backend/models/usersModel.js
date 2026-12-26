@@ -165,7 +165,8 @@ const User = {
       const [used] = await pool.execute(
         `UPDATE users SET email = COALESCE(pendingEmail, email), pendingEmail = NULL, isEmailVerified = 1,
            emailVerifiedAt = NOW(), emailCodeHash = NULL, emailCodeExpires = NULL,
-           emailCodeAttempts = 0, emailCodesSent = 0, emailCodeWindowStart = NULL
+           emailCodeAttempts = 0, emailCodesSent = 0, emailCodeWindowStart = NULL,
+           reset_password_token = NULL, reset_password_expire = NULL
          WHERE id = ? AND emailCodeHash = ?`, [id, hashCode(id, code)]);
       return used.affectedRows === 1 ? User.findById(id) : null;
     } catch (error) {
@@ -197,11 +198,15 @@ const User = {
   },
 
   // Uses the token and changes the password in one statement, so a token works only once.
+  // The link proves who owns the address. If nobody had proved it before, whoever made the
+  // account may be someone else, so their Google or Facebook login is removed.
   async resetPassword(token, password) {
     const user = await User.findByResetToken(token);
     if (!user) return null;
     const [result] = await pool.execute(
       `UPDATE users SET password = ?, tokenVersion = tokenVersion + 1,
+         googleId = IF(isEmailVerified = 1, googleId, NULL), facebookId = IF(isEmailVerified = 1, facebookId, NULL),
+         isEmailVerified = 1, pendingEmail = NULL, emailCodeHash = NULL,
          reset_password_token = NULL, reset_password_expire = NULL
        WHERE id = ? AND reset_password_token = ? AND reset_password_expire > NOW()`,
       [await bcrypt.hash(password, BCRYPT_ROUNDS), user.id, sha256(token)]);
