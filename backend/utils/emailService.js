@@ -259,7 +259,6 @@ export const sendPasswordResetEmail = async (email, firstName, resetToken) => {
 
   try {
     console.log(`📧 Sending password reset email to ${email}...`);
-    console.log(`🔗 Reset URL: ${resetUrl}`);
     const info = await transporter.sendMail(mailOptions);
     console.log(`✅ Password reset email sent: ${info.messageId}`);
     return true;

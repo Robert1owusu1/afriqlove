@@ -6,9 +6,6 @@ import pool from '../config/db.js';
 const protect = asyncHandler(async (req, res, next) => {
   let token;
 
-  console.log('🔍 Cookies:', req.cookies);
-  console.log('🔍 Auth header:', req.headers.authorization);
-
   if (
     req.headers.authorization &&
     req.headers.authorization.startsWith('Bearer')

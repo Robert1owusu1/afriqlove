@@ -210,7 +210,6 @@ export const preventSQLInjection = (req, res, next) => {
       if (Object.prototype.hasOwnProperty.call(obj, key)) {
         if (checkValue(obj[key])) {
           console.warn(`🚨 Potential SQL injection detected in ${location}.${key}`);
-          console.warn(`   Value: ${obj[key]}`);
           return true;
         }
       }
