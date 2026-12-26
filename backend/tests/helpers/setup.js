@@ -9,6 +9,7 @@ const server = {
   port: Number(process.env.TEST_DB_PORT ?? 3306),
   user: process.env.TEST_DB_USER,
   password: process.env.TEST_DB_PASSWORD,
+  allowPublicKeyRetrieval: true, // a throwaway local database
 };
 
 export const ORIGIN = 'https://shop.test';

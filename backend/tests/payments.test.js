@@ -157,3 +157,15 @@ test('paid orders cannot be removed', async () => {
   await alice.api.post('/api/payments/verify', { reference });
   assert.equal((await admin.api.delete(`/api/orders/${order.id}`)).status, 409);
 });
+
+test('the quote is public, saves nothing, and tax and shipping come from the admin settings', async () => {
+  const admin = await app.createUser('admin');
+  const saved = await admin.api.put('/api/settings', { taxRate: 12.5, shippingCost: 15, email: '' });
+  assert.equal(saved.status, 200, saved.text);
+  const [[before]] = await app.pool.query('SELECT COUNT(*) AS total FROM orders');
+  const quote = await app.client().post('/api/orders/quote', { items: [{ productId, quantity: 1, size: 'M' }] });
+  assert.deepEqual([quote.json.tax, quote.json.shipping, quote.json.total, quote.json.taxPercent], ['3.19', '15.00', '43.69', 12.5]);
+  const [[now]] = await app.pool.query('SELECT COUNT(*) AS total FROM orders');
+  assert.equal(now.total, before.total);
+  assert.equal((await admin.api.put('/api/settings', { taxRate: 10, shippingCost: 5 })).status, 200);
+});

@@ -1,9 +1,16 @@
-# Environment variables
+# Environment variables: only the templates are committed
 .env
-backend/.env
+.env.*
 *.env
-.env.local
-.env.*.local
+!.env.example
+
+# Uploaded files can contain customer photos
+backend/uploads/
+
+# Database exports contain customer data
+*.sql.gz
+*.dump
+backup*.sql
 
 # Logs
 logs

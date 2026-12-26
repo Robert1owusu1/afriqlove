@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 
 const good = {
-  NODE_ENV: 'production', DB_HOST: 'h', DB_USER: 'u', DB_PASSWORD: 'p', DB_NAME: 'd', JWT_SECRET: 'k9'.repeat(24),
+  NODE_ENV: 'production', DB_HOST: 'h', DB_USER: 'u', DB_PASSWORD: 'p', DB_NAME: 'd', DB_SSL: 'true', JWT_SECRET: 'k9'.repeat(24),
   FRONTEND_URL: 'https://shop.example.com', PAYSTACK_SECRET_KEY: `sk_test_${'a1'.repeat(10)}`,
 };
 Object.assign(process.env, good);
@@ -14,7 +14,7 @@ test('a complete configuration is accepted', () => assert.equal(parseEnv(good).e
 test('missing, weak and placeholder values are refused without showing them', () => {
   const cases = [
     ['JWT_SECRET', undefined], ['JWT_SECRET', 'short1'], ['JWT_SECRET', 'your-session-secret-change-in-production'],
-    ['DB_PASSWORD', ''], ['FRONTEND_URL', 'https://<your-site>.vercel.app'], ['FRONTEND_URL', 'https://shop.example.com/'],
+    ['DB_PASSWORD', ''], ['DB_SSL', 'false'], ['FRONTEND_URL', 'https://<your-site>.vercel.app'], ['FRONTEND_URL', 'https://shop.example.com/'],
     ['FRONTEND_URL', 'http://shop.example.com'], ['FRONTEND_URL', '*'], ['PAYSTACK_SECRET_KEY', undefined], ['PAYSTACK_SECRET_KEY', 'pk_test_abcdefghijkl'],
   ];
   for (const [name, value] of cases) {
