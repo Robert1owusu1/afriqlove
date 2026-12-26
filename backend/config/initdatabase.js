@@ -1,15 +1,60 @@
 import mysql from 'mysql2/promise';
+import { dbConfig } from './db.js';
+
+// Columns the code uses that older users tables may not have.
+// Both naming styles are needed: OAuth uses camelCase, usersModel uses snake_case.
+const USER_COLUMNS = {
+  profileImage: 'VARCHAR(500)',
+  profile_picture: 'VARCHAR(500)',
+  googleId: 'VARCHAR(255)',
+  facebookId: 'VARCHAR(255)',
+  isEmailVerified: 'TINYINT(1) DEFAULT 0',
+  is_email_verified: 'TINYINT(1) DEFAULT 0',
+  emailVerificationToken: 'VARCHAR(255)',
+  emailVerificationExpires: 'DATETIME',
+  emailVerifiedAt: 'DATETIME',
+  email_verification_token: 'VARCHAR(255)',
+  email_verification_expires: 'DATETIME',
+  verification_attempts: 'INT DEFAULT 0',
+  last_verification_attempt: 'DATETIME',
+  reset_password_token: 'VARCHAR(255)',
+  reset_password_expire: 'DATETIME',
+  last_login: 'DATETIME',
+};
+const UNIQUE_USER_COLUMNS = ['googleId', 'facebookId'];
+
+const addMissingUserColumns = async (connection) => {
+  const [rows] = await connection.query('SHOW COLUMNS FROM users');
+  const existing = new Set(rows.map((row) => row.Field));
+
+  for (const [name, definition] of Object.entries(USER_COLUMNS)) {
+    if (existing.has(name)) continue;
+    await connection.query(`ALTER TABLE users ADD COLUMN ${name} ${definition}`);
+    if (UNIQUE_USER_COLUMNS.includes(name)) {
+      await connection.query(`CREATE UNIQUE INDEX uniq_users_${name} ON users (${name})`);
+    }
+    console.log(`➕ Added missing column users.${name}`);
+  }
+
+  // A new verification column starts at 0, and the cleanup job deletes unverified
+  // accounts, so carry over the known status or treat existing accounts as verified.
+  const hadCamel = existing.has('isEmailVerified');
+  const hadSnake = existing.has('is_email_verified');
+  if (!hadCamel && !hadSnake) {
+    await connection.query('UPDATE users SET isEmailVerified = 1, is_email_verified = 1');
+  } else if (!hadCamel) {
+    await connection.query('UPDATE users SET isEmailVerified = is_email_verified');
+  } else if (!hadSnake) {
+    await connection.query('UPDATE users SET is_email_verified = isEmailVerified');
+  }
+};
 
 const initDatabase = async () => {
   let connection;
   
   try {
     connection = await mysql.createConnection({
-      host: process.env.DB_HOST,
-      port: process.env.DB_PORT || 3306,
-      user: process.env.DB_USER,
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_NAME,
+      ...dbConfig,
       multipleStatements: true
     });
 
@@ -44,6 +89,8 @@ const initDatabase = async () => {
         INDEX idx_emailVerificationToken (emailVerificationToken)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
+
+    await addMissingUserColumns(connection);
 
     // Create product table
     await connection.query(`

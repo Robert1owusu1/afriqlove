@@ -6,6 +6,7 @@ export const cleanupUnverifiedUsers = async () => {
     const [result] = await pool.execute(
       `DELETE FROM users 
        WHERE isEmailVerified = false 
+       AND is_email_verified = false 
        AND created_at < DATE_SUB(NOW(), INTERVAL 7 DAY)`
     );
     

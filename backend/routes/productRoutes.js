@@ -14,6 +14,7 @@ import {
   deleteProduct,
   getCategories,
 } from "../controllers/productController.js";
+import { protect, admin } from "../middleware/authMiddleware.js";
 
 // ========================================
 // DEBUG LOGGING (remove after testing)
@@ -48,13 +49,13 @@ router.get('/:id', getProductById);
 // ========================================
 
 // Create product
-router.post('/', createProduct);
+router.post('/', protect, admin, createProduct);
 
 // Update product
-router.put('/:id', updateProduct);
+router.put('/:id', protect, admin, updateProduct);
 
 // Delete product
-router.delete('/:id', deleteProduct);
+router.delete('/:id', protect, admin, deleteProduct);
 
 // ========================================
 // EXPORT
