@@ -58,5 +58,5 @@ jobs:
           curl -sSfLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
           echo "${SHA256}  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
-          # Every commit after 45ec778. The older leak is known, and those keys must be replaced (see SECURITY.md).
+          # Every commit after 45ec778, where scanning started.
           ./gitleaks git --redact --no-banner --log-opts="45ec778..HEAD" .

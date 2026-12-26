@@ -1,12 +1,19 @@
-# React + Vite
+# Afriqlove Kente Palace
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Online store: React and Vite website, Express and MySQL API (`backend/`), Paystack payments.
 
-Currently, two official plugins are available:
+## Run it on your computer
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+1. Create an empty MySQL database and a user for it.
+2. `cp backend/.env.example backend/.env` and fill it in. Use a Paystack **test** key.
+3. API: `cd backend && npm install && npm run migrate && npm run dev`
+4. Website, in a second terminal: `npm install && npm run dev`, then open http://localhost:5173
+5. First admin account: `cd backend && npm run setup-admin`
 
-## Expanding the ESLint configuration
+## Checks
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- Website: `npm run lint` and `npm run build`. `npm run preview` serves the build with the live security headers.
+- API: `cd backend && TEST_DB_USER=... TEST_DB_PASSWORD=... npm test`. The user must be allowed to create
+  databases. The tests only touch databases named `ecom_*_test`.
+
+See [SECURITY.md](SECURITY.md) for how the shop is protected and how to report a problem.
