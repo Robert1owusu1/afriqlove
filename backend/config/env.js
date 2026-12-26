@@ -48,7 +48,7 @@ const schema = z
       .refine((origins) => origins.length > 0 && origins.every(isOrigin),
         'must be exact origins such as https://shop.example.com, without a trailing slash'),
 
-    // Proxies in front of this server: 1 for Render or Railway, 2 when Vercel forwards /api to it.
+    // Proxies in front of this server: 1 for Render, 2 when Vercel forwards /api to it.
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 
     PAYSTACK_SECRET_KEY: optional,
