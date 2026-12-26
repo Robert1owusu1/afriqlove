@@ -1,93 +1,33 @@
-// FILE LOCATION: middleware/rateLimitMiddleware.js
-// DESCRIPTION: Rate limiting to prevent abuse and DDoS attacks
+// Limits by IP address and, where someone could spread guesses over many addresses, by account too.
+// Counts are kept in memory, which is right for one server. Use a shared store before running several.
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 
-import rateLimit from 'express-rate-limit';
-
-/**
- * General API rate limiter
- * Applied to all /api/* routes
- */
-export const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per 15 minutes
-  message: 'Too many requests from this IP, please try again later.',
-  standardHeaders: true, // Return rate limit info in `RateLimit-*` headers
-  legacyHeaders: false, // Disable `X-RateLimit-*` headers
-  handler: (req, res) => {
-    console.log(`⚠️ Rate limit exceeded for IP: ${req.ip}`);
-    res.status(429).json({
-      message: 'Too many requests, please try again later.',
-      retryAfter: Math.ceil(req.rateLimit.resetTime / 1000)
-    });
-  }
+const MINUTE = 60 * 1000;
+const limiter = (minutes, limit, options = {}) => rateLimit({
+  windowMs: minutes * MINUTE,
+  limit,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (req, res) => res.status(429).json({ message: 'Too many attempts. Please try again later.' }),
+  ...options,
 });
+const byEmail = (req) => `email:${String(req.body?.email ?? '').trim().toLowerCase().slice(0, 255)}`;
+const byUser = (req) => (req.user ? `user:${req.user.id}` : ipKeyGenerator(req.ip));
 
-/**
- * Strict rate limiter for authentication routes
- * Prevents brute force attacks on login/register
- */
-export const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // Limit each IP to 5 attempts per 15 minutes
-  message: 'Too many authentication attempts, please try again later.',
-  skipSuccessfulRequests: true, // Don't count successful logins
-  handler: (req, res) => {
-    console.log(`🚨 Auth rate limit exceeded for IP: ${req.ip}`);
-    res.status(429).json({
-      message: 'Too many authentication attempts. Please try again in 15 minutes.',
-      retryAfter: Math.ceil(req.rateLimit.resetTime / 1000)
-    });
-  }
-});
-
-/**
- * Rate limiter for file uploads
- * Prevents storage abuse
- */
-export const uploadLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 20, // Limit each IP to 20 uploads per hour
-  message: 'Too many file uploads, please try again later.',
-  handler: (req, res) => {
-    console.log(`⚠️ Upload rate limit exceeded for IP: ${req.ip}`);
-    res.status(429).json({
-      message: 'Too many file uploads. Please try again in an hour.',
-      retryAfter: Math.ceil(req.rateLimit.resetTime / 1000)
-    });
-  }
-});
-
-/**
- * Rate limiter for order creation
- * Prevents spam orders
- */
-export const orderLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 10, // Limit each IP to 10 orders per minute
-  message: 'Too many orders created, please slow down.',
-  skipSuccessfulRequests: false,
-  handler: (req, res) => {
-    console.log(`⚠️ Order rate limit exceeded for IP: ${req.ip}`);
-    res.status(429).json({
-      message: 'Too many orders. Please wait a moment and try again.',
-      retryAfter: Math.ceil(req.rateLimit.resetTime / 1000)
-    });
-  }
-});
-
-/**
- * Rate limiter for password reset requests
- * Prevents enumeration attacks
- */
-export const passwordResetLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 3, // Only 3 password reset requests per hour
-  message: 'Too many password reset attempts.',
-  handler: (req, res) => {
-    console.log(`🚨 Password reset limit exceeded for IP: ${req.ip}`);
-    res.status(429).json({
-      message: 'Too many password reset attempts. Please try again later.',
-      retryAfter: Math.ceil(req.rateLimit.resetTime / 1000)
-    });
-  }
+// A new set per app, so tests do not share counts.
+export const createLimiters = () => ({
+  api: limiter(15, 600),
+  login: [
+    limiter(15, 20, { skipSuccessfulRequests: true }),
+    limiter(15, 5, { skipSuccessfulRequests: true, keyGenerator: byEmail }),
+  ],
+  register: limiter(60, 10),
+  passwordReset: [limiter(60, 10), limiter(60, 3, { keyGenerator: byEmail })],
+  resetToken: limiter(60, 20),
+  emailCode: limiter(15, 10, { keyGenerator: byUser }),
+  credentials: limiter(15, 5, { keyGenerator: byUser, skipSuccessfulRequests: true }),
+  oauth: limiter(15, 30),
+  orders: limiter(1, 10, { keyGenerator: byUser }),
+  payments: limiter(15, 30, { keyGenerator: byUser }),
+  uploads: limiter(60, 20, { keyGenerator: byUser }),
 });

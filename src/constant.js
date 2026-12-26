@@ -1,7 +1,8 @@
-//export const Base_URL =
- //process.env.NODE_ENV === 'development' ? 'http://localhost:5000' : '';
-export const Base_URL = import.meta.env.VITE_BASE_URL ?? 'https://ecom-production-4f73.up.railway.app';
+// The API is always reached through this site's own address: Vercel forwards /api and /uploads
+// (vercel.json), and Vite does the same during development. That keeps the login cookie on one site.
+export const Base_URL = '';
 export const PRODUCTS_URL = '/api/products';
 export const USERS_URL = '/api/users';
 export const ORDERS_URL = '/api/orders';
-export const PAYPAL_URL = '/api/config/paypal';
+export const PAYMENTS_URL = '/api/payments';
+export const AUTH_URL = '/api/auth';

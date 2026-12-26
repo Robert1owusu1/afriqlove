@@ -1,98 +1,33 @@
-// FILE LOCATION: routes/orderRoutes.js
-// DESCRIPTION: Your existing order routes enhanced with caching and analytics
+import express from 'express';
+import * as orders from '../controllers/orderController.js';
+import { admin, protect } from '../middleware/authMiddleware.js';
+import { cacheMiddleware } from '../middleware/cacheMiddleware.js';
+import { validate } from '../middleware/validate.js';
+import * as schema from '../validation/schemas.js';
 
-import express from "express";
-const router = express.Router();
+export default (limiters) => {
+  const router = express.Router();
+  const params = schema.idParams;
 
-// Your existing imports (keeping the typo path for now)
-import { protect, admin } from "../middleware/authMiddleware.js";
+  // Public: prices for a cart. Nothing is saved.
+  router.post('/quote', validate({ body: schema.quoteBody }), orders.quoteOrder);
 
-// Your existing controller functions
-import {
-  addOrderItems,
-  getMyOrders,
-  getOrderById,
-  updateOrderToPaid,
-  updateOrderToDelivered,
-  getOrders,
-  updateOrder,
-  deleteOrder,
-} from "../controllers/orderController.js";
+  router.use(protect);
 
-// NEW: Import analytics functions (you'll need to add these to orderController.js)
-import {
-  getOrderStatistics,
-  getSalesAnalytics,
-  getTopProducts
-} from "../controllers/orderController.js";
+  // Admin reports. Named routes come before /:id.
+  router.get('/statistics', admin, cacheMiddleware(60), orders.getOrderStatistics);
+  router.get('/analytics', admin, validate({ query: schema.analyticsQuery }), cacheMiddleware(300), orders.getSalesAnalytics);
+  router.get('/top-products', admin, validate({ query: schema.topProductsQuery }), cacheMiddleware(300), orders.getTopProducts);
 
-// NEW: Import middleware for caching and rate limiting
-import { cacheMiddleware } from "../middleware/cacheMiddleware.js";
-import { apiLimiter } from "../middleware/rateLimitMiddleware.js";
+  // Customer. There is no route that lets a customer change an order or its payment.
+  router.post('/', limiters.orders, validate({ body: schema.createOrderBody }), orders.createOrder);
+  router.get('/myorders', orders.getMyOrders);
+  router.get('/:id', validate({ params }), orders.getOrderById); // owner or admin
 
-// ============================================
-// APPLY RATE LIMITING TO ALL ORDER ROUTES
-// ============================================
-router.use(apiLimiter);
-
-/**
- * ============================================
- * ANALYTICS ENDPOINTS (NEW)
- * ============================================
- * ✅ These must come BEFORE generic routes like /:id
- * ✅ Cached for better performance
- */
-
-// 📊 GET /api/orders/statistics → Get order statistics
-// Cache for 1 minute (60 seconds)
-router.route("/statistics")
-  .get(protect, admin, cacheMiddleware(60), getOrderStatistics);
-
-// 📈 GET /api/orders/analytics → Get sales analytics by date range
-// Cache for 5 minutes (300 seconds)
-router.route("/analytics")
-  .get(protect, admin, cacheMiddleware(300), getSalesAnalytics);
-
-// 🏆 GET /api/orders/top-products → Get top selling products
-// Cache for 5 minutes (300 seconds)
-router.route("/top-products")
-  .get(protect, admin, cacheMiddleware(300), getTopProducts);
-
-/**
- * ============================================
- * MAIN ORDER ROUTES (YOUR EXISTING ROUTES)
- * ============================================
- * ✅ IMPORTANT: Route order matters!
- * /myorders and analytics routes MUST come BEFORE /:id
- * Otherwise Express matches them as /:id where id='myorders'
- */
-
-// 📌 POST /api/orders → Create new order
-// 📌 GET /api/orders → Get all orders (admin only)
-router.route("/")
-  .post(protect, addOrderItems)
-  .get(protect, admin, getOrders);
-
-// 📌 GET /api/orders/myorders → Get logged-in user's orders
-// ✅ MUST BE BEFORE /:id route
-// NEW: Added caching for 30 seconds
-router.route("/myorders")
-  .get(protect, cacheMiddleware(30), getMyOrders);
-
-// 📌 GET /api/orders/:id → Get order by ID
-// 📌 PUT /api/orders/:id → Update order (user must be logged in)
-// 📌 DELETE /api/orders/:id → Delete order (admin only)
-router.route("/:id")
-  .get(protect, getOrderById)
-  .put(protect, updateOrder)
-  .delete(protect, admin, deleteOrder);
-
-// 📌 PUT /api/orders/:id/pay → Mark order as paid
-router.route("/:id/pay")
-  .put(protect, updateOrderToPaid);
-
-// 📌 PUT /api/orders/:id/deliver → Mark order as delivered (admin only)
-router.route("/:id/deliver")
-  .put(protect, admin, updateOrderToDelivered);
-
-export default router;
+  // Admin
+  router.get('/', admin, validate({ query: schema.ordersQuery }), orders.getOrders);
+  router.put('/:id', admin, validate({ params, body: schema.updateOrderBody }), orders.updateOrder);
+  router.put('/:id/deliver', admin, validate({ params }), orders.updateOrderToDelivered);
+  router.delete('/:id', admin, validate({ params }), orders.deleteOrder);
+  return router;
+};

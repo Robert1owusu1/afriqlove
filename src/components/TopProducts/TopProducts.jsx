@@ -7,7 +7,6 @@ import axios from "axios";
 import { Base_URL, PRODUCTS_URL } from "../../constant";
 
 // ⭐ FIXED: Make sure /api is included
-const API_URL = import.meta.env.VITE_API_URL || 'https://ecom-production-4f73.up.railway.app/api';
 
 const TopProducts = ({ handleOrderPopup }) => {
   const { addToCart } = useCart();
@@ -26,13 +25,11 @@ const TopProducts = ({ handleOrderPopup }) => {
         
         // ⭐ FIXED: Correct URL construction
         const url = `${Base_URL}${PRODUCTS_URL}/featured`;
-        console.log('🔍 Fetching featured products from:', url);
         
         const response = await axios.get(url, {
           params: { limit: 6 }
         });
         
-        console.log('✅ Featured products received:', response.data);
         setProductsData(response.data);
       } catch (err) {
         console.error('❌ Failed to fetch featured products:', err);
@@ -74,7 +71,6 @@ const TopProducts = ({ handleOrderPopup }) => {
       selectedSize: (product.sizes || ['M'])[0]
     };
     
-    console.log('Adding to cart from TopProducts:', cartItem);
     addToCart(cartItem);
     
     if (handleOrderPopup) {

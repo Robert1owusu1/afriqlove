@@ -1,0 +1,68 @@
+// Starting and settling payments. This is the only code that can mark an order as paid.
+import crypto from 'crypto';
+import pool, { withTransaction } from '../config/db.js';
+import { HttpError } from '../utils/httpError.js';
+import { recordAudit } from './audit.js';
+import { paystack } from './paystack.js';
+
+const CHANNELS = { card: ['card'], momo: ['mobile_money'] };
+
+export const startPayment = async ({ order, email }) => {
+  if (order.paymentStatus === 'paid') throw new HttpError(409, 'This order is already paid');
+  if (order.orderStatus === 'cancelled') throw new HttpError(409, 'This order was cancelled');
+  if (!order.totalPesewas) throw new HttpError(409, 'This order cannot be paid online. Please place it again.');
+
+  const reference = `AKP-${order.id}-${crypto.randomBytes(12).toString('hex')}`;
+  // Saved before Paystack is called, so a payment can never exist that we do not know about.
+  await pool.execute('INSERT INTO payments (reference, orderId, amountPesewas, currency) VALUES (?, ?, ?, ?)',
+    [reference, order.id, order.totalPesewas, 'GHS']);
+  const started = await paystack.initialize({
+    email, amountPesewas: order.totalPesewas, reference, orderId: order.id,
+    channels: CHANNELS[order.paymentMethod] ?? ['card', 'mobile_money'],
+  });
+  await pool.execute('UPDATE payments SET accessCode = ? WHERE reference = ?', [started.access_code, reference]);
+  return { reference, accessCode: started.access_code };
+};
+
+export const findPayment = async (reference) => {
+  const [rows] = await pool.execute(
+    `SELECT p.reference, p.status, p.orderId, o.userId FROM payments p JOIN orders o ON o.id = p.orderId
+     WHERE p.reference = ?`, [reference]);
+  return rows[0] ?? null;
+};
+
+// Asks Paystack what happened, then updates the payment and order together.
+// Safe to call any number of times, from the browser's check and from webhooks at once.
+export const settlePayment = async (reference) => {
+  const known = await findPayment(reference);
+  if (!known) return { status: 'unknown' };
+  if (['success', 'duplicate', 'mismatch'].includes(known.status)) return { status: known.status, orderId: known.orderId };
+
+  const result = await paystack.verify(reference);
+
+  return withTransaction(async (db) => {
+    // Locking the order makes simultaneous settlements of it wait for each other.
+    const [[order]] = await db.execute('SELECT id, orderStatus, paymentStatus FROM orders WHERE id = ? FOR UPDATE', [known.orderId]);
+    const [[payment]] = await db.execute('SELECT * FROM payments WHERE reference = ? FOR UPDATE', [reference]);
+    if (['success', 'duplicate', 'mismatch'].includes(payment.status)) return { status: payment.status, orderId: order.id };
+
+    const finish = async (status, audit) => {
+      await db.execute('UPDATE payments SET status = ?, channel = ? WHERE reference = ?', [status, result.channel ?? null, reference]);
+      if (audit) await recordAudit({ action: audit, targetType: 'order', targetId: order.id, details: { reference } }, db);
+      return { status, orderId: order.id };
+    };
+
+    if (result.status === 'failed') return finish('failed');
+    if (result.status !== 'success') return { status: 'pending', orderId: order.id };
+    if (result.reference !== reference || result.amount !== payment.amountPesewas || result.currency !== payment.currency) {
+      return finish('mismatch', 'payment.mismatch');
+    }
+    // Paid twice: keep a record so the extra payment can be refunded.
+    if (order.paymentStatus === 'paid') return finish('duplicate', 'payment.duplicate');
+
+    await db.execute(
+      `UPDATE orders SET paymentStatus = 'paid', paidAt = NOW(),
+         orderStatus = IF(orderStatus = 'pending', 'processing', orderStatus) WHERE id = ?`, [order.id]);
+    return finish('success', order.orderStatus === 'cancelled' ? 'payment.success_on_cancelled_order' : 'payment.success');
+  });
+};

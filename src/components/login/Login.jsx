@@ -1,3 +1,4 @@
+import { AUTH_URL } from '../../constant';
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -140,22 +141,17 @@ const Login = () => {
   // ✅ FIXED: Single useEffect for redirect logic with replace to prevent history issues
   useEffect(() => {
     if (userInfo) {
-      console.log('🔍 Checking user status...');
-      console.log('userInfo:', userInfo);
       
       // ⭐ Check if email is verified
       if (!userInfo.isEmailVerified) {
-        console.log('⚠️ Email not verified - Redirecting to verification page');
         navigate('/verify-email', { replace: true });
         return;
       }
       
       // Redirect based on user role
       if (userInfo.isAdmin === true || userInfo.role === 'admin') {
-        console.log('✅ Admin detected - Redirecting to /admin');
         navigate('/admin', { replace: true });
       } else {
-        console.log('✅ Regular user - Redirecting to:', redirect);
         navigate(redirect, { replace: true });
       }
     }
@@ -198,30 +194,24 @@ const Login = () => {
     if (!validateForm()) return;
     
     try {
-      console.log('🔄 Attempting login...');
       
       const res = await login({
         email: formData.email, 
-        password: formData.password
+        password: formData.password,
+        rememberMe: Boolean(formData.rememberMe)
       }).unwrap();
       
-      // Debug logs
-      console.log('✅ Backend response:', res);
-      console.log('✅ isAdmin value:', res.isAdmin);
-      console.log('✅ role value:', res.role);
       
       dispatch(setCredentials({ ...res }));
       toast.success('Login Successful');
       
       // Note: Navigation is handled by useEffect
     } catch (err) {
-      console.error('❌ Login error:', err);
       const errorMessage = err?.data?.message || err.error || 'Login failed';
       toast.error(errorMessage);
       setErrors({ submit: errorMessage });
     }
   };
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://ecom-production-4f73.up.railway.app';
   // Handle OAuth login
   const handleOAuthLogin = (provider) => {
     setOauthLoading(prev => ({ ...prev, [provider]: true }));
@@ -229,10 +219,10 @@ const Login = () => {
     // Redirect to backend OAuth endpoint
     switch (provider) {
       case 'google':
-        window.location.href = `${API_BASE_URL}/auth/google`;
+        window.location.href = `${AUTH_URL}/google`;
         break;
       case 'facebook':
-        window.location.href = `${API_BASE_URL}/auth/facebook`;
+        window.location.href = `${AUTH_URL}/facebook`;
         break;
       case 'apple':
         // Apple Sign In not implemented yet

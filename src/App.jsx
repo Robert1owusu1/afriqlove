@@ -134,7 +134,7 @@ const App = () => {
             </>
           } />
           
-          <Route path='/checkout/:id' element={
+          <Route path='/checkout' element={
             <>
               <Navbar />
               <BottomNav />

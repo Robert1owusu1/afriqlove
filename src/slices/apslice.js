@@ -1,25 +1,18 @@
-// slices/apslice.js
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { Base_URL } from '../constant';
+import { logout } from './authSlice';
 
-const baseQuery = fetchBaseQuery({ 
-    baseUrl: Base_URL,
-    credentials: 'include', // Send cookies with requests for authentication
-    prepareHeaders: (headers, { getState }) => {
-        // Get token from Redux auth state
-        const token = getState()?.auth?.userInfo?.token;
-        
-        // If token exists, add to Authorization header
-        if (token) {
-            headers.set('Authorization', `Bearer ${token}`);
-        }
-        
-        return headers;
-    },
-});
+const rawBaseQuery = fetchBaseQuery({ baseUrl: Base_URL, credentials: 'same-origin' });
+
+const baseQuery = async (args, api, extraOptions) => {
+  const result = await rawBaseQuery(args, api, extraOptions);
+  // The session ended or was revoked, so stop showing the user as logged in.
+  if (result.error?.status === 401 && api.getState().auth.userInfo) api.dispatch(logout());
+  return result;
+};
 
 export const apiSlice = createApi({
-    baseQuery,
-    tagTypes: ['Products', 'Orders', 'Users', 'Settings', 'Upload'],
-    endpoints: () => ({}),
+  baseQuery,
+  tagTypes: ['Products', 'Orders', 'Users', 'Settings', 'Upload'],
+  endpoints: () => ({}),
 });

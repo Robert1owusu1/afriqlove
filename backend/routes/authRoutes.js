@@ -1,82 +1,35 @@
-// routes/authRoutes.js
 import express from 'express';
 import passport from 'passport';
-import { generateToken } from '../config/passPort.js';
+import { enabledProviders } from '../config/passPort.js';
+import { primaryFrontendUrl } from '../config/env.js';
+import User from '../models/usersModel.js';
+import { startSession } from '../utils/session.js';
 
-const router = express.Router();
+const SCOPES = { google: ['profile', 'email'], facebook: ['email', 'public_profile'] };
 
-const handleOAuthSuccess = (req, res) => {
-  try {
-    const user = req.user;
-    
-    if (!user) {
-      console.error('No user found in OAuth callback');
-      return res.redirect(`${process.env.FRONTEND_URL}/login?error=no_user`);
-    }
-    
-    const token = generateToken(res, user.id);
-    
-    const userData = {
-      id: user.id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      email: user.email,
-      role: user.role,
-      isAdmin: user.role === 'admin',
-      isEmailVerified: user.isEmailVerified || 1,
-      profilePicture: user.profileImage || user.profile_picture,
-      token
-    };
-    
-    const encodedData = encodeURIComponent(JSON.stringify(userData));
-    res.redirect(`${process.env.FRONTEND_URL}/oauth/callback?user=${encodedData}&success=true`);
-    
-  } catch (error) {
-    console.error('OAuth success handler error:', error);
-    res.redirect(`${process.env.FRONTEND_URL}/login?error=oauth_failed`);
+export default (limiters) => {
+  const router = express.Router();
+  router.use(limiters.oauth);
+
+  for (const [provider, scope] of Object.entries(SCOPES)) {
+    const failed = `${primaryFrontendUrl}/oauth/callback?error=${provider}_failed`;
+    const requireEnabled = (req, res, next) => (enabledProviders[provider] ? next() : res.redirect(failed));
+
+    router.get(`/${provider}`, requireEnabled, passport.authenticate(provider, { scope, session: false }));
+
+    router.get(`/${provider}/callback`, requireEnabled, (req, res, next) => {
+      passport.authenticate(provider, { session: false }, async (error, account) => {
+        try {
+          const user = !error && account && (await User.findSession(account.id));
+          if (!user || !user.isActive) return res.redirect(failed);
+          // Only the httpOnly cookie carries the login. Nothing about the user goes in the address.
+          startSession(res, user);
+          res.redirect(`${primaryFrontendUrl}/oauth/callback?success=true`);
+        } catch (failure) {
+          next(failure);
+        }
+      })(req, res, next);
+    });
   }
+  return router;
 };
-
-// ✅ FIXED: These routes will be prefixed with /api/auth in server.js
-router.get('/google', 
-  passport.authenticate('google', { 
-    scope: ['profile', 'email'],
-    session: false 
-  })
-);
-
-router.get('/google/callback',
-  passport.authenticate('google', { 
-    failureRedirect: `${process.env.FRONTEND_URL}/login?error=google_failed`,
-    session: false 
-  }),
-  handleOAuthSuccess
-);
-
-router.get('/facebook',
-  passport.authenticate('facebook', { 
-    scope: ['email', 'public_profile'],
-    session: false 
-  })
-);
-
-router.get('/facebook/callback',
-  passport.authenticate('facebook', { 
-    failureRedirect: `${process.env.FRONTEND_URL}/login?error=facebook_failed`,
-    session: false 
-  }),
-  handleOAuthSuccess
-);
-
-router.post('/logout', (req, res) => {
-  res.cookie('jwt', '', {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
-    expires: new Date(0)
-  });
-  
-  res.json({ message: 'Logged out successfully' });
-});
-
-export default router;

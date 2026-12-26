@@ -45,8 +45,6 @@ const ForgotPassword = () => {
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState('');
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://ecom-production-4f73.up.railway.app/';
-
   const validateEmail = (email) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   };
@@ -68,7 +66,7 @@ const ForgotPassword = () => {
     setError('');
 
     try {
-      const response = await fetch(`${API_BASE_URL}/users/forgot-password`, {
+      const response = await fetch(`/api/users/forgot-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -85,7 +83,6 @@ const ForgotPassword = () => {
       setIsSuccess(true);
       toast.success('Password reset link sent! Check your email.');
     } catch (err) {
-      console.error('Error:', err);
       setError(err.message || 'Failed to send reset email. Please try again.');
       toast.error(err.message);
     } finally {

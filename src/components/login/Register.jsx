@@ -1,3 +1,4 @@
+import { AUTH_URL } from '../../constant';
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FcGoogle } from "react-icons/fc";
@@ -297,16 +298,7 @@ const Register = () => {
 const handleSubmit = async (e) => {
   e.preventDefault();
   
-  console.log("🔍 Form submission started");
-  console.log("📝 Form data:", { 
-    fullName: formData.fullName, 
-    email: formData.email,
-    passwordLength: formData.password.length,
-    agreeToTerms: formData.agreeToTerms 
-  });
-
   if (!validateForm()) {
-    console.log("❌ Form validation failed:", errors);
     toast.error("Please fix the form errors before submitting");
     return;
   }
@@ -322,20 +314,11 @@ const handleSubmit = async (e) => {
     lastName,
     email: formData.email.toLowerCase().trim(),
     password: formData.password,
-    role: "customer",
-    isActive: true,
   };
-  // ❌ REMOVED: phone, address, city, state, zipCode, country nulls
-
-  console.log("📤 Sending clean registration data:", { 
-    ...userData, 
-    password: "[HIDDEN " + userData.password.length + " chars]" 
-  });
 
   try {
     const res = await register(userData).unwrap();
     
-    console.log("✅ Registration successful:", res);
     
     // Store credentials
     dispatch(setCredentials(res));
@@ -350,7 +333,6 @@ const handleSubmit = async (e) => {
     }
     
   } catch (err) {
-    console.error("❌ Registration failed:", err);
     
     // Enhanced error handling
     let errorMessage = "Registration failed. Please try again.";
@@ -408,7 +390,6 @@ const handleSubmit = async (e) => {
     toast.error(errorMessage);
   }
 };
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://ecom-production-4f73.up.railway.app';
 
 
   // OAuth handler - unchanged
@@ -418,10 +399,10 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://ecom-production-4f
     // Redirect to backend OAuth endpoint
     switch (provider) {
       case 'google':
-        window.location.href = `${API_BASE_URL}/auth/google`;
+        window.location.href = `${AUTH_URL}/google`;
         break;
       case 'facebook':
-        window.location.href = `${API_BASE_URL}/auth/facebook`;
+        window.location.href = `${AUTH_URL}/facebook`;
         break;
       case 'apple':
         // Apple Sign In not implemented yet

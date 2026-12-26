@@ -1,159 +1,99 @@
-// config/passport.js
+// Google and Facebook login.
+import crypto from 'crypto';
 import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import { Strategy as FacebookStrategy } from 'passport-facebook';
 import pool from './db.js';
-import jwt from 'jsonwebtoken';
+import { env, isProduction, primaryFrontendUrl } from './env.js';
+import { HttpError } from '../utils/httpError.js';
 
-// Helper: Find or create user from OAuth profile
-const findOrCreateOAuthUser = async (provider, profile) => {
-  let connection;
-  try {
-    connection = await pool.getConnection();
-    
-    const providerId = `${provider}Id`;
-    const email = profile.emails?.[0]?.value?.toLowerCase();
-    
-    // 1. Check if user exists by provider ID
-    const [existingByProvider] = await connection.execute(
-      `SELECT * FROM users WHERE ${providerId} = ?`,
-      [profile.id]
-    );
-    
-    if (existingByProvider.length > 0) {
-      console.log(`✅ Found existing user by ${provider}Id`);
-      return existingByProvider[0];
-    }
-    
-    // 2. Check if user exists by email (link accounts)
-    if (email) {
-      const [existingByEmail] = await connection.execute(
-        'SELECT * FROM users WHERE email = ?',
-        [email]
-      );
-      
-      if (existingByEmail.length > 0) {
-        await connection.execute(
-          `UPDATE users SET ${providerId} = ?, isEmailVerified = 1 WHERE id = ?`,
-          [profile.id, existingByEmail[0].id]
-        );
-        console.log(`✅ Linked ${provider} to existing account`);
-        return { ...existingByEmail[0], [providerId]: profile.id, isEmailVerified: 1 };
+const STATE_COOKIE = 'oauth_state';
+const stateCookie = { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/api/auth' };
+
+// OAuth "state": a random value kept in a short-lived cookie and checked when the provider
+// sends the visitor back, so nobody can finish a login that this browser did not start.
+export const cookieStateStore = {
+  store(req, meta, done) {
+    const state = crypto.randomBytes(24).toString('hex');
+    req.res.cookie(STATE_COOKIE, state, { ...stateCookie, maxAge: 10 * 60 * 1000 });
+    done(null, state);
+  },
+  verify(req, state, done) {
+    const expected = Buffer.from(req.cookies?.[STATE_COOKIE] ?? '');
+    const received = Buffer.from(String(state ?? ''));
+    req.res.clearCookie(STATE_COOKIE, stateCookie);
+    const matches = expected.length > 0 && expected.length === received.length && crypto.timingSafeEqual(expected, received);
+    done(null, matches, matches ? undefined : { message: 'Invalid login state' });
+  },
+};
+
+const ID_COLUMN = { google: 'googleId', facebook: 'facebookId' };
+const PASSWORD_DISABLED = 'OAUTH_NO_PASSWORD';
+
+export const findOrCreateOAuthUser = async (provider, profile) => {
+  const column = ID_COLUMN[provider];
+  if (!column) throw new Error('Unknown provider');
+
+  const [linked] = await pool.execute(`SELECT id, isActive FROM users WHERE ${column} = ?`, [profile.id]);
+  if (linked[0]) return linked[0];
+
+  const email = profile.emails?.[0]?.value?.trim().toLowerCase();
+  // Google states whether it confirmed the address. Facebook does not, so it is never trusted.
+  const confirmed = provider === 'google' && Boolean(email) &&
+    [profile._json?.email_verified, profile.emails[0].verified].some((value) => value === true || value === 'true');
+
+  if (email) {
+    const [existing] = await pool.execute('SELECT id, isActive, isEmailVerified FROM users WHERE email = ?', [email]);
+    if (existing[0]) {
+      if (!confirmed) throw new HttpError(409, 'Log in with your password for this account');
+      if (existing[0].isEmailVerified) {
+        await pool.execute(`UPDATE users SET ${column} = ? WHERE id = ?`, [profile.id, existing[0].id]);
+      } else {
+        // Whoever made this account never proved they own the address, so their password and sessions stop working.
+        await pool.execute(
+          `UPDATE users SET ${column} = ?, isEmailVerified = 1, emailVerifiedAt = NOW(), password = ?,
+             pendingEmail = NULL, emailCodeHash = NULL, tokenVersion = tokenVersion + 1 WHERE id = ?`,
+          [profile.id, PASSWORD_DISABLED, existing[0].id]);
       }
+      return existing[0];
     }
-    
-    // 3. Create new user
-    const firstName = profile.name?.givenName || profile.displayName?.split(' ')[0] || 'User';
-    const lastName = profile.name?.familyName || profile.displayName?.split(' ').slice(1).join(' ') || '';
-    const profilePicture = profile.photos?.[0]?.value || null;
-    
-    const [result] = await connection.execute(
-      `INSERT INTO users (firstName, lastName, email, ${providerId}, password, isEmailVerified, profileImage, role, isActive)
-       VALUES (?, ?, ?, ?, ?, 1, ?, 'customer', 1)`,
-      [firstName, lastName, email || `${provider}_${profile.id}@oauth.local`, profile.id, 'OAUTH_NO_PASSWORD', profilePicture]
-    );
-    
-    console.log(`✅ Created new user via ${provider} OAuth`);
-    
-    const [newUser] = await connection.execute('SELECT * FROM users WHERE id = ?', [result.insertId]);
-    return newUser[0];
-    
-  } catch (error) {
-    console.error(`❌ OAuth ${provider} error:`, error);
-    throw error;
-  } finally {
-    if (connection) connection.release();
   }
+
+  const [firstWord, ...otherWords] = (profile.displayName ?? '').split(' ');
+  const [created] = await pool.execute(
+    `INSERT INTO users (firstName, lastName, email, ${column}, password, isEmailVerified, profile_picture, role, isActive)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'customer', 1)`,
+    [
+      (profile.name?.givenName || firstWord || 'Customer').slice(0, 50),
+      (profile.name?.familyName || otherWords.join(' ')).slice(0, 50),
+      email ?? `${provider}_${profile.id}@oauth.invalid`,
+      profile.id, PASSWORD_DISABLED, confirmed ? 1 : 0, profile.photos?.[0]?.value?.slice(0, 500) ?? null,
+    ]);
+  return { id: created.insertId, isActive: 1 };
 };
 
-// Generate JWT token and set cookie
-export const generateToken = (res, userId) => {
-  const token = jwt.sign(
-    { id: userId },
-    process.env.JWT_SECRET,
-    { expiresIn: '30d' }
-  );
+// The provider must return to the address the visitor started from, or the state cookie is not sent.
+const callbackUrl = (provider) => `${env.OAUTH_CALLBACK_URL ?? primaryFrontendUrl}/api/auth/${provider}/callback`;
+const handler = (provider) => (accessToken, refreshToken, profile, done) =>
+  findOrCreateOAuthUser(provider, profile).then((user) => done(null, user), done);
 
-  // Set HTTP-only cookie
-  res.cookie('jwt', token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
-    maxAge: 30 * 24 * 60 * 60 * 1000,
-    path: '/'
-  });
-
-  return token;
+export const enabledProviders = {
+  google: Boolean(env.GOOGLE_CLIENT_ID),
+  facebook: Boolean(env.FACEBOOK_APP_ID),
 };
 
-// Configure Passport strategies
 export const configurePassport = () => {
-  
-  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
-    const baseURL = process.env.RAILWAY_PUBLIC_DOMAIN 
-      ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-      : process.env.OAUTH_CALLBACK_URL || 'http://localhost:5000';
-    
-    // ✅ FIXED: Added /api prefix to callback URL
-    const googleCallbackURL = `${baseURL}/api/auth/google/callback`;
-    
-    console.log('🔐 Google OAuth Callback URL:', googleCallbackURL);
-
+  if (enabledProviders.google) {
     passport.use(new GoogleStrategy({
-      clientID: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      callbackURL: googleCallbackURL,
-      scope: ['profile', 'email']
-    }, async (accessToken, refreshToken, profile, done) => {
-      try {
-        console.log('✅ Google OAuth callback received for:', profile.emails[0].value);
-        const user = await findOrCreateOAuthUser('google', profile);
-        return done(null, user);
-      } catch (error) {
-        console.error('❌ Google OAuth error:', error);
-        return done(error, null);
-      }
-    }));
-    console.log('✅ Google OAuth configured');
+      clientID: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET,
+      callbackURL: callbackUrl('google'), store: cookieStateStore,
+    }, handler('google')));
   }
-
-  if (process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET) {
-    const baseURL = process.env.RAILWAY_PUBLIC_DOMAIN 
-      ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-      : process.env.OAUTH_CALLBACK_URL || 'http://localhost:5000';
-    
-    // ✅ FIXED: Callback URL already had /api, keeping it consistent
-    const facebookCallbackURL = `${baseURL}/api/auth/facebook/callback`;
-    
-    console.log('🔐 Facebook OAuth Callback URL:', facebookCallbackURL);
-
+  if (enabledProviders.facebook) {
     passport.use(new FacebookStrategy({
-      clientID: process.env.FACEBOOK_APP_ID,
-      clientSecret: process.env.FACEBOOK_APP_SECRET,
-      callbackURL: facebookCallbackURL,
-      profileFields: ['id', 'emails', 'name', 'displayName', 'photos']
-    }, async (accessToken, refreshToken, profile, done) => {
-      try {
-        console.log('✅ Facebook OAuth callback received');
-        const user = await findOrCreateOAuthUser('facebook', profile);
-        return done(null, user);
-      } catch (error) {
-        console.error('❌ Facebook OAuth error:', error);
-        return done(error, null);
-      }
-    }));
-    console.log('✅ Facebook OAuth configured');
+      clientID: env.FACEBOOK_APP_ID, clientSecret: env.FACEBOOK_APP_SECRET, enableProof: true,
+      callbackURL: callbackUrl('facebook'), profileFields: ['id', 'emails', 'name', 'displayName', 'photos'],
+      store: cookieStateStore,
+    }, handler('facebook')));
   }
-
-  passport.serializeUser((user, done) => done(null, user.id));
-  passport.deserializeUser(async (id, done) => {
-    try {
-      const [rows] = await pool.execute('SELECT * FROM users WHERE id = ?', [id]);
-      done(null, rows[0] || null);
-    } catch (error) {
-      done(error, null);
-    }
-  });
 };
-
-export default passport;

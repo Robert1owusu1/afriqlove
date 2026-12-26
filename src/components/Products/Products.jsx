@@ -6,7 +6,6 @@ import { useCart } from "../../Context/CartContext";
 import axios from "axios";
 
 // ⭐ FIXED: Make sure /api is included
-const API_URL = import.meta.env.VITE_API_URL || 'https://ecom-production-4f73.up.railway.app/api';
 
 const TrendingProducts = ({ handleOrderPopup }) => {
   const { addToCart } = useCart();
@@ -23,14 +22,12 @@ const TrendingProducts = ({ handleOrderPopup }) => {
         setLoading(true);
         setError(null);
         
-        const url = `${API_URL}/products/trending`;
-        console.log('🔍 Fetching trending products from:', url);
+        const url = '/api/products/trending';
         
         const response = await axios.get(url, {
           params: { limit: 5 }
         });
         
-        console.log('✅ Trending products received:', response.data);
         setTrendingProductsData(response.data);
       } catch (err) {
         console.error('❌ Failed to fetch trending products:', err);

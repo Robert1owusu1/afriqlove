@@ -49,18 +49,7 @@ const AdminDashboard = () => {
   // Update settings when API data loads
   useEffect(() => {
     if (apiSettings) {
-      setSettings({
-        siteName: apiSettings.site_name || 'Branding House',
-        email: apiSettings.admin_email || 'admin@brandinghouse.com',
-        currency: apiSettings.currency || 'USD',
-        taxRate: apiSettings.tax_rate || 10,
-        shippingCost: apiSettings.shipping_cost || 5.00,
-        notifications: apiSettings.notifications_enabled !== undefined ? apiSettings.notifications_enabled : true,
-        emailNotifications: apiSettings.email_notifications !== undefined ? apiSettings.email_notifications : true,
-        orderAlerts: apiSettings.order_alerts !== undefined ? apiSettings.order_alerts : true,
-        lowStockAlert: apiSettings.low_stock_threshold || 10,
-        theme: apiSettings.theme || 'light'
-      });
+      setSettings((current) => ({ ...current, ...apiSettings }));
     }
   }, [apiSettings]);
 
