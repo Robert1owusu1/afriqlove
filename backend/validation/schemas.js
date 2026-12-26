@@ -58,7 +58,7 @@ export const usersQuery = z.strictObject({
 
 // Products
 const imagePath = z.string().trim().max(500).refine(
-  (value) => /^\/uploads\/[\w./-]+$/.test(value) ? !value.includes('..') : /^https:\/\/[^\s"'<>]+$/.test(value),
+  (value) => /^\/[\w][\w./-]*$/.test(value) ? !value.includes('..') : /^https:\/\/[^\s"'<>]+$/.test(value),
   'Image must be an uploaded image or an https address');
 const productFields = {
   title: requiredText(255),
@@ -147,7 +147,7 @@ export const verifyPaymentBody = z.strictObject({ reference: z.string().regex(/^
 // Settings
 export const settingsBody = z.strictObject({
   siteName: text(100),
-  email,
+  email: z.union([z.literal(''), email]),
   currency: z.enum(['GHS', 'USD', 'EUR', 'GBP']),
   taxRate: z.number().min(0).max(100),
   shippingCost: money,

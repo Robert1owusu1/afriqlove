@@ -22,6 +22,8 @@ export const quoteOrder = async (req, res) => {
     tax: pesewasToCedis(quote.taxPesewas),
     total: pesewasToCedis(quote.totalPesewas),
     currency: quote.currency,
+    taxPercent: quote.taxPercent,
+    freeShippingFrom: pesewasToCedis(quote.freeShippingFromPesewas),
   });
 };
 

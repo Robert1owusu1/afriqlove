@@ -55,5 +55,8 @@ export const priceOrder = async (items) => {
   if (!Number.isSafeInteger(totalPesewas) || totalPesewas > MAX_TOTAL_PESEWAS) {
     throw new HttpError(400, 'This order is too large to place online. Please contact us.');
   }
-  return { items: lines, subtotalPesewas, taxPesewas, shippingPesewas, totalPesewas, currency: 'GHS' };
+  return {
+    items: lines, subtotalPesewas, taxPesewas, shippingPesewas, totalPesewas, currency: 'GHS',
+    taxPercent, freeShippingFromPesewas: FREE_SHIPPING_FROM_PESEWAS,
+  };
 };

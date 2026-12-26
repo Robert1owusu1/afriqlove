@@ -2,13 +2,9 @@ import React, { useState, useMemo, useCallback } from "react";
 import { useCart } from "../../Context/CartContext";
 import { Link, useNavigate } from "react-router-dom";
 import { FaShoppingCart, FaMinus, FaPlus, FaTrash, FaHeart, FaArrowRight, FaStar, FaCheck } from "react-icons/fa";
-import { useCreateOrderMutation } from "../../slices/ordersApiSlice";
+import { useGetQuoteQuery } from "../../slices/ordersApiSlice";
+import { toOrderItems } from "../../orderItems";
 import { toast } from "react-toastify";
-
-// Constants
-const TAX_RATE = 0.125;
-const FREE_SHIPPING_THRESHOLD = 200;
-const STANDARD_SHIPPING_COST = 15;
 
 const COLOR_MAP = {
   Red: "#EF4444",
@@ -21,15 +17,6 @@ const COLOR_MAP = {
   Purple: "#8B5CF6",
   Green: "#10B981",
   Beige: "#D4B896"
-};
-
-// Helper function for price calculations
-const calculateOrderTotals = (subtotal) => {
-  const taxPrice = Number((subtotal * TAX_RATE).toFixed(2));
-  const shippingPrice = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_COST;
-  const totalPrice = Number((subtotal + taxPrice + shippingPrice).toFixed(2));
-  
-  return { taxPrice, shippingPrice, totalPrice };
 };
 
 // Memoized Cart Item Component
@@ -199,7 +186,6 @@ const CartPage = () => {
     getTotalPrice,
   } = useCart();
 
-  const [createOrder, { isLoading: isCreatingOrder }] = useCreateOrderMutation();
   const navigate = useNavigate();
   
   const [removingItems, setRemovingItems] = useState(new Set());
@@ -208,10 +194,10 @@ const CartPage = () => {
 
   // Memoize calculations
   const subtotal = useMemo(() => getTotalPrice(), [getTotalPrice]);
-  const { taxPrice, shippingPrice, totalPrice } = useMemo(
-    () => calculateOrderTotals(subtotal),
-    [subtotal]
-  );
+  // The server works out what the order costs. The page only shows it.
+  const { data: quote, error: quoteError } = useGetQuoteQuery(toOrderItems(cartItems), { skip: cartItems.length === 0 });
+  const shippingPrice = Number(quote?.shipping ?? 0);
+  const freeShippingFrom = Number(quote?.freeShippingFrom ?? 0);
   const totalItems = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
     [cartItems]
@@ -241,7 +227,7 @@ const CartPage = () => {
     setItemToRemove(null);
   }, []);
 
-  const placeOrderHandler = async () => {
+  const placeOrderHandler = () => {
     if (cartItems.length === 0) {
       toast.error("Your cart is empty!");
       return;
@@ -258,50 +244,8 @@ const CartPage = () => {
       return;
     }
 
-    // Prepare order data matching backend structure exactly
-    const orderData = {
-      items: cartItems.map(item => ({
-        name: item.title,
-        qty: item.quantity,
-        image: item.img,
-        price: item.price,
-        product: item.id,
-        size: item.size || null,
-        colors: item.colors || []
-      })),
-      totalAmount: totalPrice,
-      shippingCost: shippingPrice,
-      tax: taxPrice,
-      discount: 0,
-      shippingAddress: {}, // Will be collected in checkout
-      billingAddress: {},  // Will be collected in checkout
-      paymentMethod: 'pending',
-      paymentStatus: 'pending',
-      orderStatus: 'pending',
-      notes: null
-    };
-
-    try {
-      const order = await createOrder(orderData).unwrap();
-      
-      // Backend returns full order object with order.id
-      toast.success(`Order ${order.orderNumber} created successfully!`);
-      
-      // Navigate to checkout with order ID
-      navigate(`/checkout/${order.id}`);
-    } catch (err) {
-      console.error("Order creation failed:", err);
-      
-      // Handle different error scenarios
-      if (err.status === 401) {
-        toast.error("Please login to place an order");
-        navigate('/login');
-      } else if (err.status === 400) {
-        toast.error(err?.data?.message || "Invalid order data");
-      } else {
-        toast.error(err?.data?.message || "Failed to create order. Please try again.");
-      }
-    }
+    // The order is created at checkout, once we know where to deliver it.
+    navigate('/checkout');
   };
 
   return (
@@ -371,7 +315,7 @@ const CartPage = () => {
                     {/* Shipping */}
                     <div className="flex justify-between text-gray-600">
                       <span>Shipping</span>
-                      {shippingPrice === 0 ? (
+                      {quote && shippingPrice === 0 ? (
                         <span className="text-green-600 font-semibold">Free</span>
                       ) : (
                         <span className="font-semibold">GH₵ {shippingPrice.toFixed(2)}</span>
@@ -380,48 +324,36 @@ const CartPage = () => {
                     
                     {/* Tax */}
                     <div className="flex justify-between text-gray-600">
-                      <span>Tax (VAT {(TAX_RATE * 100).toFixed(1)}%)</span>
-                      <span className="font-semibold">GH₵ {taxPrice.toFixed(2)}</span>
+                      <span>Tax{quote ? ` (${quote.taxPercent}%)` : ''}</span>
+                      <span className="font-semibold">GH₵ {quote?.tax ?? '…'}</span>
                     </div>
-                    
-                    {/* Discount if any */}
-                    {shippingPrice === 0 && subtotal >= FREE_SHIPPING_THRESHOLD && (
-                      <div className="flex justify-between text-green-600">
-                        <span>Shipping Discount</span>
-                        <span className="font-semibold">-GH₵ {STANDARD_SHIPPING_COST.toFixed(2)}</span>
-                      </div>
-                    )}
                     
                     <hr className="border-gray-200 my-4" />
                     
                     {/* Total */}
                     <div className="flex justify-between text-2xl font-bold text-gray-800">
                       <span>Total</span>
-                      <span className="text-blue-600">GH₵ {totalPrice.toFixed(2)}</span>
+                      <span className="text-blue-600">GH₵ {quote?.total ?? '…'}</span>
                     </div>
                   </div>
 
+                  {quoteError && (
+                    <p role="alert" className="mb-4 text-red-600">
+                      {quoteError.data?.message || 'Prices could not be loaded. Please try again.'}
+                    </p>
+                  )}
                   <div className="space-y-4">
                     <button
                       onClick={placeOrderHandler}
-                      disabled={isCreatingOrder || cartItems.length === 0}
+                      disabled={!quote || cartItems.length === 0}
                       className={`w-full py-4 rounded-2xl font-semibold text-lg transition-all duration-300 flex items-center justify-center gap-2 ${
-                        isCreatingOrder || cartItems.length === 0
+                        !quote || cartItems.length === 0
                           ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                           : 'bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:shadow-2xl hover:scale-105'
                       }`}
                     >
-                      {isCreatingOrder ? (
-                        <>
-                          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                          Creating Order...
-                        </>
-                      ) : (
-                        <>
-                          Proceed to Checkout
-                          <FaArrowRight className="w-5 h-5" />
-                        </>
-                      )}
+                      Proceed to Checkout
+                      <FaArrowRight className="w-5 h-5" />
                     </button>
 
                     <Link to="/products">
@@ -432,7 +364,7 @@ const CartPage = () => {
                   </div>
 
                   {/* Promo Section */}
-                  {subtotal >= FREE_SHIPPING_THRESHOLD ? (
+                  {quote && shippingPrice === 0 ? (
                     <div className="mt-6 p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl border border-green-200">
                       <div className="flex items-center gap-2 mb-2">
                         <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
@@ -440,7 +372,6 @@ const CartPage = () => {
                         </div>
                         <span className="text-green-700 font-medium">Free shipping applied!</span>
                       </div>
-                      <p className="text-sm text-green-600">You saved GH₵ {STANDARD_SHIPPING_COST.toFixed(2)} on shipping</p>
                     </div>
                   ) : (
                     <div className="mt-6 p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl border border-blue-200">
@@ -451,12 +382,12 @@ const CartPage = () => {
                         <span className="text-blue-700 font-medium">Almost there!</span>
                       </div>
                       <p className="text-sm text-blue-600">
-                        Add GH₵ {(FREE_SHIPPING_THRESHOLD - subtotal).toFixed(2)} more for free shipping
+                        Add GH₵ {(freeShippingFrom - subtotal).toFixed(2)} more for free shipping
                       </p>
                       <div className="mt-2 w-full bg-gray-200 rounded-full h-2">
                         <div 
                           className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-500"
-                          style={{ width: `${Math.min((subtotal / FREE_SHIPPING_THRESHOLD) * 100, 100)}%` }}
+                          style={{ width: `${Math.min((subtotal / freeShippingFrom) * 100, 100)}%` }}
                         ></div>
                       </div>
                     </div>

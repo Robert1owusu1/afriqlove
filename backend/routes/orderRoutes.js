@@ -8,6 +8,10 @@ import * as schema from '../validation/schemas.js';
 export default (limiters) => {
   const router = express.Router();
   const params = schema.idParams;
+
+  // Public: prices for a cart. Nothing is saved.
+  router.post('/quote', validate({ body: schema.quoteBody }), orders.quoteOrder);
+
   router.use(protect);
 
   // Admin reports. Named routes come before /:id.
@@ -16,7 +20,6 @@ export default (limiters) => {
   router.get('/top-products', admin, validate({ query: schema.topProductsQuery }), cacheMiddleware(300), orders.getTopProducts);
 
   // Customer. There is no route that lets a customer change an order or its payment.
-  router.post('/quote', validate({ body: schema.quoteBody }), orders.quoteOrder);
   router.post('/', limiters.orders, validate({ body: schema.createOrderBody }), orders.createOrder);
   router.get('/myorders', orders.getMyOrders);
   router.get('/:id', validate({ params }), orders.getOrderById); // owner or admin

@@ -1,35 +1,23 @@
-// slices/authSlice.js
 import { createSlice } from "@reduxjs/toolkit";
 
-const initialState = {
-    userInfo: localStorage.getItem('userInfo') 
-        ? JSON.parse(localStorage.getItem('userInfo')) 
-        : null,
-}
+// Earlier versions saved the login token and user details here.
+localStorage.removeItem('userInfo');
 
 const authSlice = createSlice({
-    name: 'auth',
-    initialState,
-    reducers: {
-        setCredentials: (state, action) => {
-            // Store entire user data including token
-            state.userInfo = action.payload;
-            localStorage.setItem('userInfo', JSON.stringify(action.payload));
-            
-            console.log('✅ User credentials stored:', {
-                id: action.payload.id,
-                email: action.payload.email,
-                role: action.payload.role,
-                isAdmin: action.payload.isAdmin,
-                hasToken: !!action.payload.token
-            });
-        },
-
-        logout: (state) => {
-            state.userInfo = null;
-            localStorage.removeItem('userInfo');
-        }
-    }
+  name: 'auth',
+  // Kept in memory only. The login itself is an httpOnly cookie that scripts cannot read.
+  // checked becomes true once the server has said whether this browser is logged in.
+  initialState: { userInfo: null, checked: false },
+  reducers: {
+    setCredentials: (state, action) => {
+      state.userInfo = action.payload;
+      state.checked = true;
+    },
+    logout: (state) => {
+      state.userInfo = null;
+      state.checked = true;
+    },
+  },
 });
 
 export const { setCredentials, logout } = authSlice.actions;

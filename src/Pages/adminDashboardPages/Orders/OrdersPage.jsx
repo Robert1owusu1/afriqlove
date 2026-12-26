@@ -313,14 +313,6 @@ const OrdersPage = () => {
     return filtered;
   }, [orders, searchQuery, filterStatus, sortBy]);
 
-  // Statistics
-  const stats = useMemo(() => ({
-    totalSales: orders.reduce((sum, order) => sum + (Number(order.totalAmount) || 0), 0),
-    totalOrders: orders.length,
-    pendingOrders: orders.filter(o => o.orderStatus === 'pending').length,
-    deliveredOrders: orders.filter(o => o.orderStatus === 'delivered').length,
-  }), [orders]);
-
   // Order operations
   const handleUpdateStatus = useCallback(async (orderId, newStatus) => {
     try {
@@ -378,7 +370,7 @@ const OrdersPage = () => {
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
       toast.success('Orders exported successfully');
-    } catch (err) {
+    } catch {
       toast.error('Failed to export orders');
     }
   }, [filteredOrders]);

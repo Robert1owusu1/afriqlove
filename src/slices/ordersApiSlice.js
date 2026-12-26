@@ -76,16 +76,10 @@ export const ordersApiSlice = apiSlice.injectEndpoints({
       ],
     }),
 
-    // ✅ Mark order as paid
-    updateOrderToPaid: builder.mutation({
-      query: (orderId) => ({
-        url: `${ORDERS_URL}/${orderId}/pay`,
-        method: "PUT",
-      }),
-      invalidatesTags: (result, error, orderId) => [
-        { type: "Order", id: orderId },
-        "Order",
-      ],
+    // Prices for a cart, worked out by the server
+    getQuote: builder.query({
+      query: (items) => ({ url: `${ORDERS_URL}/quote`, method: "POST", body: { items } }),
+      keepUnusedDataFor: 0,
     }),
 
     // ✅ Mark order as delivered (Admin only)
@@ -127,7 +121,7 @@ export const {
   useGetMyOrdersQuery,
   useGetOrderByIdQuery,
   useUpdateOrderMutation,
-  useUpdateOrderToPaidMutation,
+  useGetQuoteQuery,
   useUpdateOrderToDeliveredMutation,
   useDeleteOrderMutation,
   useGetOrderStatisticsQuery,

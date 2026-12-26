@@ -77,13 +77,14 @@ export const usersApiSlice = apiSlice.injectEndpoints({
         body: data,
       }),
       invalidatesTags: ["User"],
-      async onQueryStarted(arg, { dispatch, queryFulfilled }) {
-        try {
-          await queryFulfilled;
-        } catch (error) {
-          console.error('Profile update error:', error);
-        }
-      }
+    }),
+
+    changePassword: builder.mutation({
+      query: (data) => ({ url: `${USERS_URL}/password`, method: "PUT", body: data }),
+    }),
+
+    changeEmail: builder.mutation({
+      query: (data) => ({ url: `${USERS_URL}/email`, method: "PUT", body: data }),
     }),
 
     // ✅ Get all users (admin only)
@@ -137,6 +138,9 @@ export const {
   useResendOTPMutation,          // ⭐ NEW
   useGetVerificationStatusQuery, // ⭐ NEW
   useGetProfileQuery,
+  useLazyGetProfileQuery,
+  useChangePasswordMutation,
+  useChangeEmailMutation,
   useUpdateProfileMutation,
   useGetUsersQuery,
   useDeleteUserMutation,

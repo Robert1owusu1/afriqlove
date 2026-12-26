@@ -16,7 +16,6 @@ import { logout } from '../../slices/authSlice';
 import { toast } from 'react-toastify';
 
 // ⚙️ Configuration
-const API_URL = import.meta.env.VITE_API_URL || 'https://ecom-production-4f73.up.railway.app';
 
 // 📋 Menu Configuration
 const Menu = [
@@ -120,7 +119,7 @@ const Navbar = () => {
       setIsSearching(true);
       
       try {
-        const response = await axios.get(`${API_URL}/api/products`, {
+        const response = await axios.get('/api/products', {
           params: { 
             search: sanitizedQuery,
             limit: 10
@@ -128,11 +127,9 @@ const Navbar = () => {
           timeout: 5000 // 5 second timeout
         });
         
-        console.log('✅ Search results:', response.data);
         setSearchResults(Array.isArray(response.data) ? response.data : []);
         setShowSearchResults(true);
       } catch (error) {
-        console.error('❌ Search error:', error);
         if (error.code === 'ECONNABORTED') {
           toast.error('Search timeout. Please try again.');
         }
@@ -211,9 +208,8 @@ const Navbar = () => {
       toast.success("Logged out successfully!");
       navigate("/");
       setMobileMenuOpen(false);
-    } catch (err) {
+    } catch {
       toast.error("Logout failed");
-      console.error("Logout error:", err);
     }
   };
 

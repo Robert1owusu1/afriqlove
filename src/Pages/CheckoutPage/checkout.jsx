@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { 
   FaCreditCard, 
   FaMobileAlt, 
@@ -9,17 +9,18 @@ import {
   FaTruck, 
   FaMapMarkerAlt, 
   FaUser,
-  FaLock,
-  FaExclamationTriangle
+  FaLock
 } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useCart } from '../../Context/CartContext';
-import axios from 'axios';
+import { toOrderItems } from '../../orderItems';
+import { useCreateOrderMutation, useGetQuoteQuery } from '../../slices/ordersApiSlice';
+import { useInitializePaymentMutation, useVerifyPaymentMutation } from '../../slices/paymentsApiSlice';
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { cartItems, getTotalPrice, getTax, getShipping, clearCart } = useCart();
+  const { cartItems, clearCart } = useCart();
 
   const [activeStep, setActiveStep] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState('');
@@ -27,32 +28,6 @@ export default function CheckoutPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [sameAsShipping, setSameAsShipping] = useState(true);
   const [fieldErrors, setFieldErrors] = useState({});
-  const [isPaystackLoaded, setIsPaystackLoaded] = useState(false);
-
-  // ✅ Secure environment variable handling
-  const paystackPublicKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
-
-  // Check if Paystack is loaded
-  useEffect(() => {
-    const checkPaystack = () => {
-      if (window.PaystackPop) {
-        setIsPaystackLoaded(true);
-      } else {
-        console.warn('Paystack not loaded yet');
-        setTimeout(checkPaystack, 1000);
-      }
-    };
-    checkPaystack();
-  }, []);
-
-  // Validate Paystack key
-  useEffect(() => {
-    if (!paystackPublicKey || paystackPublicKey.includes('xxxx') || paystackPublicKey.length < 20) {
-      console.error('❌ Invalid Paystack public key');
-      toast.error('Payment system not configured. Please contact support.');
-    }
-  }, [paystackPublicKey]);
-
   // Form States
   const [shippingAddress, setShippingAddress] = useState({
     firstName: '',
@@ -88,27 +63,14 @@ export default function CheckoutPage() {
     }
   }, [cartItems, navigate]);
 
-  // ⚡ Memoized calculations for performance
-  const orderTotals = useMemo(() => {
-    const subtotal = getTotalPrice();
-    const shipping = getShipping();
-    const tax = getTax();
-    const discount = 0;
-    const total = subtotal + shipping + tax + discount;
-    const amountInPesewas = Math.round(total * 100);
-    
-    return { subtotal, shipping, tax, discount, total, amountInPesewas };
-  }, [getTotalPrice, getShipping, getTax]);
-
-  const { subtotal, shipping, tax, discount, total, amountInPesewas } = orderTotals;
-
-  // Validate total amount
-  useEffect(() => {
-    if (cartItems.length > 0 && total <= 0) {
-      toast.error('Invalid order total');
-      navigate('/cartpage');
-    }
-  }, [total, navigate, cartItems.length]);
+  // The server sets every price. The page only shows them.
+  const orderItems = useMemo(() => toOrderItems(cartItems), [cartItems]);
+  const { data: quote, error: quoteError } = useGetQuoteQuery(orderItems, { skip: cartItems.length === 0 });
+  const [createOrder] = useCreateOrderMutation();
+  const [initializePayment] = useInitializePaymentMutation();
+  const [verifyPayment] = useVerifyPaymentMutation();
+  // Remembered so that trying to pay again uses the same order instead of making another.
+  const placedOrder = useRef({ key: '', id: null });
 
   const momoProviders = useMemo(() => [
     { id: 'mtn', name: 'MTN Mobile Money', logo: 'MTN', color: 'bg-yellow-500', prefix: ['024', '025', '053', '054', '055', '059'] },
@@ -128,12 +90,6 @@ export default function CheckoutPage() {
     { id: 2, name: 'Payment', icon: FaShieldAlt },
     { id: 3, name: 'Review', icon: FaCheck }
   ];
-
-  // 🔒 Sanitize input to prevent XSS
-  const sanitizeInput = (input) => {
-    if (typeof input !== 'string') return '';
-    return input.trim().replace(/<[^>]*>/g, '').substring(0, 255);
-  };
 
   // 🔒 Validate Ghana phone number
   const validateGhanaPhone = (phone) => {
@@ -216,16 +172,16 @@ export default function CheckoutPage() {
   };
 
   const updateShippingAddress = (field, value) => {
-    const sanitized = sanitizeInput(value);
-    setShippingAddress(prev => ({ ...prev, [field]: sanitized }));
+    const trimmed = value.slice(0, 255);
+    setShippingAddress(prev => ({ ...prev, [field]: trimmed }));
     if (sameAsShipping) {
-      setBillingAddress(prev => ({ ...prev, [field]: sanitized }));
+      setBillingAddress(prev => ({ ...prev, [field]: trimmed }));
     }
   };
 
   const updateBillingAddress = (field, value) => {
-    const sanitized = sanitizeInput(value);
-    setBillingAddress(prev => ({ ...prev, [field]: sanitized }));
+    const trimmed = value.slice(0, 255);
+    setBillingAddress(prev => ({ ...prev, [field]: trimmed }));
   };
 
   const validateShippingForm = () => {
@@ -288,155 +244,50 @@ export default function CheckoutPage() {
     }
   };
 
-  // 💳 Improved Paystack payment handler
-  const payWithPaystack = () => {
-    // Validate Paystack is loaded
-    if (!window.PaystackPop) {
-      toast.error('Payment system not loaded. Please refresh the page.');
-      return;
-    }
+  const showError = (error) => {
+    toast.error(error?.data?.message || 'Payment could not be completed. Please try again.');
+    setIsProcessing(false);
+  };
 
-    // Validate configuration
-    if (!paystackPublicKey || paystackPublicKey.includes('xxxx')) {
-      toast.error('Payment system not configured properly. Please contact support.');
-      return;
-    }
-
-    // Validate amount
-    if (amountInPesewas <= 0) {
-      toast.error('Invalid payment amount');
-      return;
-    }
-
+  // Order first, then payment. The server decides the amount and confirms it with Paystack.
+  const payWithPaystack = async () => {
     setIsProcessing(true);
-
     try {
-      const paystack = new window.PaystackPop();
-      
-      const config = {
-        key: paystackPublicKey,
-        email: shippingAddress.email,
-        amount: amountInPesewas,
-        currency: "GHS",
-        ref: `ORDER_${Date.now()}_${Math.random().toString(36).substring(7)}`,
-        channels: paymentMethod === 'momo' 
-          ? ['mobile_money'] 
-          : paymentMethod === 'card' 
-            ? ['card'] 
-            : ['card', 'mobile_money'],
-        metadata: {
-          custom_fields: [
-            {
-              display_name: 'Customer Name',
-              variable_name: 'customer_name',
-              value: `${shippingAddress.firstName} ${shippingAddress.lastName}`
-            },
-            {
-              display_name: 'Phone Number',
-              variable_name: 'phone_number',
-              value: shippingAddress.phone
-            },
-            {
-              display_name: 'Mobile Money Number',
-              variable_name: 'momo_number',
-              value: momoNumber || 'N/A'
-            },
-            {
-              display_name: 'Provider',
-              variable_name: 'provider',
-              value: selectedMomoProvider || 'card'
-            }
-          ]
-        },
-        onSuccess: (transaction) => {
-          console.log("✅ Payment success:", transaction);
-          handlePaystackSuccess(transaction);
-        },
-        onCancel: () => {
-          console.log("❌ Payment cancelled");
-          handlePaystackClose();
-        },
+      const order = {
+        items: orderItems,
+        shippingAddress,
+        billingAddress: sameAsShipping
+          ? shippingAddress
+          : { ...billingAddress, email: shippingAddress.email, phone: shippingAddress.phone },
+        paymentMethod,
       };
-
-      paystack.newTransaction(config);
+      const key = JSON.stringify(order);
+      if (placedOrder.current.key !== key) {
+        placedOrder.current = { key, id: (await createOrder(order).unwrap()).id };
+      }
+      const { accessCode, reference } = await initializePayment(placedOrder.current.id).unwrap();
+      const { default: PaystackPop } = await import('@paystack/inline-js');
+      new PaystackPop().resumeTransaction(accessCode, {
+        onSuccess: () => confirmPayment(reference),
+        onCancel: handlePaystackClose,
+        onError: showError,
+      });
     } catch (error) {
-      console.error('Paystack initialization error:', error);
-      toast.error('Failed to initialize payment. Please try again.');
-      setIsProcessing(false);
+      showError(error);
     }
   };
 
-  // ✅ Improved success handler with better error handling
-  const handlePaystackSuccess = async (response) => {
-    setIsProcessing(true);
-    
+  const confirmPayment = async (reference) => {
     try {
-      // Handle different response formats from Paystack
-      const reference = response.reference || response.trxref || response.transaction;
-      
-      if (!reference) {
-        throw new Error('Payment reference not found');
-      }
-
-      // Verify payment on backend
-      const verifyResponse = await axios.post('/api/payments/verify-paystack', {
-        reference: reference
-      });
-
-      if (verifyResponse.data.status === 'success') {
-        // Create order after successful payment
-        const orderData = {
-          items: cartItems.map(item => ({
-            product: item.id,
-            name: sanitizeInput(item.name),
-            qty: parseInt(item.quantity),
-            price: parseFloat(item.price),
-            image: item.image,
-            selectedColor: item.selectedColor,
-            selectedSize: item.selectedSize
-          })),
-          totalAmount: parseFloat(total.toFixed(2)),
-          shippingAddress: shippingAddress,
-          billingAddress: sameAsShipping ? shippingAddress : billingAddress,
-          paymentMethod: paymentMethod === 'momo' 
-            ? `Mobile Money (${selectedMomoProvider?.toUpperCase()})` 
-            : 'Card Payment',
-          paymentStatus: 'paid',
-          paymentResult: {
-            id: reference,
-            status: response.status || 'success',
-            update_time: new Date().toISOString(),
-            email_address: shippingAddress.email
-          },
-          shippingCost: parseFloat(shipping.toFixed(2)),
-          tax: parseFloat(tax.toFixed(2)),
-          discount: parseFloat(discount.toFixed(2)),
-          notes: paymentMethod === 'momo' ? `Mobile Number: ${momoNumber}` : null
-        };
-
-        const { data } = await axios.post('/api/orders', orderData);
-        
-        toast.success('🎉 Payment successful! Order created.');
-        clearCart();
-        
-        // Navigate to order page
-        const orderId = data.order?._id || data.order?.id || data._id || data.id;
-        if (orderId) {
-          navigate(`/order/${orderId}`);
-        } else {
-          navigate('/orders');
-        }
-      } else {
-        throw new Error('Payment verification failed');
-      }
-    } catch (error) {
-      console.error('Order creation error:', error);
-      const errorMessage = error.response?.data?.message || error.message || 'Failed to create order after payment';
-      toast.error(errorMessage);
-      
-      // Don't navigate away on error
-      setIsProcessing(false);
+      const { paid } = await verifyPayment(reference).unwrap();
+      if (paid) toast.success('Payment received. Thank you!');
+      else toast.info('Your payment is being confirmed. Check your order history shortly.');
+    } catch {
+      // Paystack also tells the server directly, so do not ask the customer to pay again.
+      toast.info('We could not confirm your payment yet. Check your order history before paying again.');
     }
+    navigate('/profile');
+    clearCart();
   };
 
   const handlePaystackClose = () => {
@@ -820,10 +671,10 @@ export default function CheckoutPage() {
           <div>
             <h4 className="font-medium text-gray-900 mb-2">Order Items</h4>
             <div className="space-y-2">
-              {cartItems.map((item, index) => (
-                <div key={`review-item-${item.id}-${index}`} className="flex justify-between text-sm">
-                  <span className="text-gray-600">{item.name} x {item.quantity}</span>
-                  <span className="font-medium">GH₵ {(item.price * item.quantity).toFixed(2)}</span>
+              {(quote?.items ?? []).map((item, index) => (
+                <div key={`review-item-${index}`} className="flex justify-between text-sm">
+                  <span className="text-gray-600">{item.name} x {item.qty}</span>
+                  <span className="font-medium">GH₵ {(item.price * item.qty).toFixed(2)}</span>
                 </div>
               ))}
             </div>
@@ -831,15 +682,10 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      {!isPaystackLoaded && (
-        <div className="bg-yellow-50 rounded-xl p-4 border border-yellow-200">
-          <div className="flex items-center gap-2">
-            <FaExclamationTriangle className="w-5 h-5 text-yellow-600" />
-            <p className="text-sm text-yellow-800">
-              Loading payment system... Please wait.
-            </p>
-          </div>
-        </div>
+      {quoteError && (
+        <p role="alert" className="bg-red-50 text-red-700 rounded-xl p-4 border border-red-200">
+          {quoteError.data?.message || 'Prices could not be loaded. Please try again.'}
+        </p>
       )}
 
       <div className="bg-blue-50 rounded-xl p-6 border border-blue-200">
@@ -856,9 +702,9 @@ export default function CheckoutPage() {
         
         <button
           onClick={payWithPaystack}
-          disabled={isProcessing || !isPaystackLoaded}
+          disabled={isProcessing || !quote}
           className={`w-full py-4 rounded-lg font-semibold text-white transition-all ${
-            isProcessing || !isPaystackLoaded
+            isProcessing || !quote
               ? 'bg-gray-400 cursor-not-allowed'
               : 'bg-green-600 hover:bg-green-700 transform hover:scale-[1.02]'
           }`}
@@ -868,10 +714,8 @@ export default function CheckoutPage() {
               <FaClock className="animate-spin" />
               Processing Payment...
             </span>
-          ) : !isPaystackLoaded ? (
-            'Loading Payment System...'
           ) : (
-            `Pay GH₵ ${total.toFixed(2)}`
+            `Pay GH₵ ${quote?.total ?? '…'}`
           )}
         </button>
 
@@ -993,13 +837,13 @@ export default function CheckoutPage() {
               <h3 className="text-xl font-semibold text-gray-900 mb-6">Order Summary</h3>
               
               <div className="space-y-4 mb-6">
-                {cartItems.map((item, index) => (
-                  <div key={`cart-item-${item.id}-${index}`} className="flex justify-between items-start">
+                {(quote?.items ?? []).map((item, index) => (
+                  <div key={`cart-item-${index}`} className="flex justify-between items-start">
                     <div className="flex-1 mr-4">
                       <p className="font-medium text-gray-900">{item.name}</p>
-                      <p className="text-sm text-gray-500">Qty: {item.quantity}</p>
+                      <p className="text-sm text-gray-500">Qty: {item.qty}</p>
                     </div>
-                    <p className="font-medium text-gray-900">GH₵ {(item.price * item.quantity).toFixed(2)}</p>
+                    <p className="font-medium text-gray-900">GH₵ {(item.price * item.qty).toFixed(2)}</p>
                   </div>
                 ))}
               </div>
@@ -1007,25 +851,19 @@ export default function CheckoutPage() {
               <div className="border-t pt-4 space-y-3">
                 <div className="flex justify-between text-gray-600">
                   <span>Subtotal</span>
-                  <span>GH₵ {subtotal.toFixed(2)}</span>
+                  <span>GH₵ {quote?.subtotal ?? '…'}</span>
                 </div>
                 <div className="flex justify-between text-gray-600">
                   <span>Shipping</span>
-                  <span>GH₵ {shipping.toFixed(2)}</span>
+                  <span>GH₵ {quote?.shipping ?? '…'}</span>
                 </div>
                 <div className="flex justify-between text-gray-600">
                   <span>Tax</span>
-                  <span>GH₵ {tax.toFixed(2)}</span>
+                  <span>GH₵ {quote?.tax ?? '…'}</span>
                 </div>
-                {discount < 0 && (
-                  <div className="flex justify-between text-green-600">
-                    <span>Discount</span>
-                    <span>GH₵ {discount.toFixed(2)}</span>
-                  </div>
-                )}
                 <div className="flex justify-between text-xl font-bold text-gray-900 pt-3 border-t">
                   <span>Total</span>
-                  <span>GH₵ {total.toFixed(2)}</span>
+                  <span>GH₵ {quote?.total ?? '…'}</span>
                 </div>
               </div>
 

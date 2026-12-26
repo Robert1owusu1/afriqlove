@@ -7,16 +7,13 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useLogoutMutation, useUpdateProfileMutation } from '../../slices/usersApiSlice';
 import { useUploadProfilePictureMutation, useDeleteProfilePictureMutation } from '../../slices/profileApiSlice';
 import { logout, setCredentials } from '../../slices/authSlice';
+import AccountSecurity from '../../components/AccountSecurity/AccountSecurity';
 import { toast } from 'react-toastify';
 import { useGetMyOrdersQuery } from '../../slices/ordersApiSlice';
 
 const CustomerProfile = () => {
   const [activeSection, setActiveSection] = useState('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [isEditing, setIsEditing] = useState(false);
 
   const navigate = useNavigate();
@@ -30,13 +27,6 @@ const CustomerProfile = () => {
   const { data: myOrders, isLoading: loadingMyOrders, error: ordersError } = useGetMyOrdersQuery();
 
   useEffect(() => {
-    if (userInfo) {
-      setName(userInfo.name || '');
-      setEmail(userInfo.email || '');
-    }
-  }, [userInfo]);
-
-  useEffect(() => {
     if (!userInfo) {
       navigate('/login?redirect=/profile');
     }
@@ -45,46 +35,13 @@ const CustomerProfile = () => {
   const submitHandler = async (e) => {
     e.preventDefault();
 
-    const trimmedName = name.trim();
-    const trimmedEmail = email.trim();
-
-    if (!trimmedName || !trimmedEmail) {
-      toast.error('Name and email are required');
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      toast.error('Please enter a valid email address');
-      return;
-    }
-
-    if (password && password.length < 6) {
-      toast.error('Password must be at least 6 characters');
-      return;
-    }
-
-    if (password && password !== confirmPassword) {
-      toast.error('Passwords do not match');
-      return;
-    }
-
     try {
-      const updateData = { 
-        name: trimmedName, 
-        email: trimmedEmail,
-        ...(password && { password })
-      };
-
-      const result = await updateProfile(updateData).unwrap();
-      dispatch(setCredentials({ ...userInfo, ...result }));
+      const fields = Object.fromEntries(new FormData(e.currentTarget));
+      dispatch(setCredentials(await updateProfile(fields).unwrap()));
       toast.success('Profile updated successfully');
       setIsEditing(false);
-      setPassword('');
-      setConfirmPassword('');
     } catch (err) {
-      const errorMsg = err?.data?.message || err?.error || 'Failed to update profile';
-      toast.error(errorMsg);
-      console.error('Profile update failed:', err);
+      toast.error(err?.data?.message || 'Failed to update profile');
     }
   };
 
@@ -94,8 +51,7 @@ const CustomerProfile = () => {
       dispatch(logout());
       toast.success('Logged out successfully');
       navigate('/');
-    } catch (error) {
-      console.error('Logout failed:', error);
+    } catch {
       dispatch(logout());
       navigate('/');
     }
@@ -142,8 +98,8 @@ const CustomerProfile = () => {
     email: userInfo.email,
     avatar: userInfo.profilePicture || userInfo.avatar || null,
     memberSince: userInfo.createdAt ? new Date(userInfo.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Recently',
-    totalOrders: userInfo.totalOrders || 0,
-    totalSpent: userInfo.totalSpent || 0,
+    totalOrders: myOrders?.length ?? 0,
+    totalSpent: (myOrders ?? []).filter((order) => order.paymentStatus === 'paid').reduce((sum, order) => sum + Number(order.totalAmount), 0),
     favoriteDesigns: userInfo.favoriteDesigns || 0,
     role: userInfo.role || 'customer',
     isAdmin: userInfo.isAdmin || userInfo.role === 'admin'
@@ -186,7 +142,6 @@ const CustomerProfile = () => {
 
         toast.success('Profile picture updated successfully!');
       } catch (error) {
-        console.error('Upload error:', error);
         toast.error(error?.data?.message || 'Failed to upload profile picture');
       } finally {
         setIsUploading(false);
@@ -218,7 +173,6 @@ const CustomerProfile = () => {
 
         toast.success('Profile picture deleted successfully');
       } catch (error) {
-        console.error('Delete error:', error);
         toast.error(error?.data?.message || 'Failed to delete profile picture');
       } finally {
         setIsUploading(false);
@@ -342,7 +296,7 @@ const CustomerProfile = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-gray-600 dark:text-gray-400">Total Spent</p>
-              <p className="text-2xl font-bold text-secondary">${customerData.totalSpent.toFixed(2)}</p>
+              <p className="text-2xl font-bold text-secondary">GH₵ {customerData.totalSpent.toFixed(2)}</p>
             </div>
             <FaCreditCard className="text-3xl text-secondary/70" />
           </div>
@@ -424,7 +378,7 @@ const CustomerProfile = () => {
     }
 
     const filteredOrders = searchQuery
-      ? myOrders.filter(order => order?._id?.toLowerCase().includes(searchQuery.toLowerCase()))
+      ? myOrders.filter(order => order.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()))
       : myOrders;
 
     return (
@@ -450,38 +404,38 @@ const CustomerProfile = () => {
         ) : (
           <div className="space-y-4">
             {filteredOrders.map((order) => (
-              <div key={order._id} className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-md hover:shadow-lg transition-shadow">
+              <div key={order.id} className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-md hover:shadow-lg transition-shadow">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <p className="text-sm text-gray-600 dark:text-gray-400">Order ID</p>
-                    <p className="font-mono font-bold text-gray-900 dark:text-white">{order._id}</p>
+                    <p className="font-mono font-bold text-gray-900 dark:text-white">{order.orderNumber}</p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-600 dark:text-gray-400">Date</p>
                     <p className="text-gray-900 dark:text-white">
-                      {new Date(order.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                      {new Date(order.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
                     </p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-600 dark:text-gray-400">Total</p>
-                    <p className="text-xl font-bold text-primary">${order.totalPrice?.toFixed(2) || '0.00'}</p>
+                    <p className="text-xl font-bold text-primary">GH₵ {Number(order.totalAmount).toFixed(2)}</p>
                   </div>
                 </div>
 
                 <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                   <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">Status</p>
                   <div className="flex gap-2">
-                    {order.isPaid && (
+                    {order.paymentStatus === 'paid' && (
                       <span className="inline-block px-3 py-1 bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 rounded-full text-xs font-medium">
                         ✓ Paid
                       </span>
                     )}
-                    {!order.isPaid && (
+                    {order.paymentStatus !== 'paid' && (
                       <span className="inline-block px-3 py-1 bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400 rounded-full text-xs font-medium">
                         Pending Payment
                       </span>
                     )}
-                    {order.isDelivered && (
+                    {order.orderStatus === 'delivered' && (
                       <span className="inline-block px-3 py-1 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 rounded-full text-xs font-medium">
                         ✓ Delivered
                       </span>
@@ -513,7 +467,7 @@ const CustomerProfile = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Name</label>
-              <p className="text-gray-900 dark:text-gray-100">{userInfo.name || 'Not provided'}</p>
+              <p className="text-gray-900 dark:text-gray-100">{customerData.name}</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
@@ -532,20 +486,16 @@ const CustomerProfile = () => {
           <form onSubmit={submitHandler} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Name *</label>
-                <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" required />
+                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">First name *</label>
+                <input id="firstName" name="firstName" defaultValue={userInfo.firstName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" required />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email *</label>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" required />
+                <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Last name</label>
+                <input id="lastName" name="lastName" defaultValue={userInfo.lastName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">New Password</label>
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Leave blank to keep current" className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Confirm Password</label>
-                <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirm new password" className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" />
+                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Phone</label>
+                <input id="phone" name="phone" defaultValue={userInfo.phone || ''} maxLength={20} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" />
               </div>
             </div>
             
@@ -553,13 +503,14 @@ const CustomerProfile = () => {
               <button type="submit" disabled={loadingUpdateProfile} className="flex-1 bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary/90 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
                 {loadingUpdateProfile ? <><BiLoaderAlt className="animate-spin" />Updating...</> : 'Save Changes'}
               </button>
-              <button type="button" onClick={() => { setIsEditing(false); setName(userInfo.name || ''); setEmail(userInfo.email || ''); setPassword(''); setConfirmPassword(''); }} className="flex-1 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 px-6 py-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-semibold">
+              <button type="button" onClick={() => { setIsEditing(false); }} className="flex-1 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 px-6 py-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-semibold">
                 Cancel
               </button>
             </div>
           </form>
         )}
       </div>
+      <AccountSecurity />
     </div>
   );
 

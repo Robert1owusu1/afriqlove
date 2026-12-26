@@ -21,7 +21,6 @@ export const productsApiSlice = apiSlice.injectEndpoints({
         const queryString = queryParams.toString();
         const url = queryString ? `${PRODUCTS_URL}?${queryString}` : PRODUCTS_URL;
         
-        console.log('🔍 RTK Query URL:', url);
         
         return url;
       },

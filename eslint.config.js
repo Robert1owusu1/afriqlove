@@ -23,6 +23,8 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // Logs in the browser can expose customer details.
+      'no-console': ['error', { allow: ['error', 'warn'] }],
     },
   },
   {
@@ -34,5 +36,6 @@ export default defineConfig([
       },
       sourceType: 'module',
     },
+    rules: { 'no-console': 'off' },
   },
 ])

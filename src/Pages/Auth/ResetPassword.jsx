@@ -63,13 +63,11 @@ const ResetPassword = () => {
   const [isTokenValid, setIsTokenValid] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://ecom-production-4f73.up.railway.app/';
-
   // Validate token on mount
   useEffect(() => {
     const validateToken = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/users/reset-password/${token}`, {
+        const response = await fetch(`/api/users/reset-password/${token}`, {
           method: 'GET',
         });
 
@@ -80,8 +78,7 @@ const ResetPassword = () => {
           toast.error(data.message || 'Invalid or expired reset link');
           setTimeout(() => navigate('/forgot-password'), 3000);
         }
-      } catch (err) {
-        console.error('Error validating token:', err);
+      } catch {
         toast.error('Failed to validate reset link');
         setTimeout(() => navigate('/forgot-password'), 3000);
       } finally {
@@ -94,7 +91,7 @@ const ResetPassword = () => {
     } else {
       navigate('/forgot-password');
     }
-  }, [token, navigate, API_BASE_URL]);
+  }, [token, navigate]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -132,7 +129,7 @@ const ResetPassword = () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/users/reset-password/${token}`, {
+      const response = await fetch(`/api/users/reset-password/${token}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -156,7 +153,6 @@ const ResetPassword = () => {
         navigate('/login');
       }, 3000);
     } catch (err) {
-      console.error('Error:', err);
       toast.error(err.message);
       setErrors({ submit: err.message });
     } finally {

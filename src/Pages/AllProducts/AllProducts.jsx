@@ -10,14 +10,12 @@ const AllProducts = ({ handleOrderPopup }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSearchQuery = searchParams.get('search') || '';
 
-  console.log('🔍 AllProducts - URL Search Query:', urlSearchQuery);
 
   // ✅ Pass search parameter to the query
   const { data: products = [], isLoading, error, refetch } = useGetProductsQuery(
     urlSearchQuery ? { search: urlSearchQuery } : {}
   );
 
-  console.log('📦 Products received from API:', products.length, products);
   
   const { addToCart } = useCart();
   
@@ -39,7 +37,6 @@ const AllProducts = ({ handleOrderPopup }) => {
     if (urlSearch) {
       setSearchQuery(urlSearch);
       setShowFilters(true);
-      console.log('🔍 Search query updated from URL:', urlSearch);
     }
   }, [searchParams]);
 
@@ -132,7 +129,6 @@ const AllProducts = ({ handleOrderPopup }) => {
 
   // ✅ Enhanced filter logic - Backend handles search, frontend handles other filters
   const filteredProducts = useMemo(() => {
-    console.log('🔍 Filtering products. Total from backend:', products?.length || 0);
     
     if (!products || products.length === 0) {
       return [];
@@ -200,7 +196,6 @@ const AllProducts = ({ handleOrderPopup }) => {
       }
     });
 
-    console.log('✅ Filtered products:', filtered.length);
     return filtered;
   }, [products, selectedCategory, selectedColors, selectedSizes, selectedPrintType, selectedMaterial, priceRange, sortBy]);
 

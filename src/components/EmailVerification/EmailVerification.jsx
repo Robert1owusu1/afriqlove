@@ -117,7 +117,6 @@ const EmailVerification = () => {
         navigate('/');
       }, 1500);
     } catch (err) {
-      console.error('Verification error:', err);
       toast.error(err?.data?.message || 'Invalid or expired OTP');
       setOtp(['', '', '', '', '', '']);
       document.getElementById('otp-0')?.focus();
@@ -140,7 +139,6 @@ const EmailVerification = () => {
       setOtp(['', '', '', '', '', '']);
       document.getElementById('otp-0')?.focus();
     } catch (err) {
-      console.error('Resend error:', err);
       toast.error(err?.data?.message || 'Failed to resend OTP');
     }
   };

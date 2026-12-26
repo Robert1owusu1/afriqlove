@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { setCredentials } from '../../slices/authSlice';
+import { useLazyGetProfileQuery } from '../../slices/usersApiSlice';
 import { toast } from 'react-toastify';
 import { BiLoaderAlt } from 'react-icons/bi';
 import { TiShoppingBag } from 'react-icons/ti';
@@ -12,6 +13,7 @@ const OAuthCallback = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const [getProfile] = useLazyGetProfileQuery();
   const [status, setStatus] = useState('processing');
   const [message, setMessage] = useState('Completing sign in...');
 
@@ -20,7 +22,6 @@ const OAuthCallback = () => {
       try {
         const success = searchParams.get('success');
         const error = searchParams.get('error');
-        const userDataParam = searchParams.get('user');
 
         // Handle errors
         if (error) {
@@ -39,12 +40,9 @@ const OAuthCallback = () => {
         }
 
         // Handle success
-        if (success === 'true' && userDataParam) {
-          const userData = JSON.parse(decodeURIComponent(userDataParam));
-          
-          console.log('📦 OAuth user data received:', userData);
-          
-          // Store credentials in Redux (includes token)
+        if (success === 'true') {
+          // The cookie is already set, so ask the server who logged in.
+          const userData = await getProfile().unwrap();
           dispatch(setCredentials(userData));
           
           setStatus('success');
@@ -67,8 +65,7 @@ const OAuthCallback = () => {
         setMessage('Invalid authentication response');
         setTimeout(() => navigate('/login'), 3000);
 
-      } catch (err) {
-        console.error('❌ OAuth callback error:', err);
+      } catch {
         setStatus('error');
         setMessage('Failed to process authentication');
         toast.error('Authentication failed');
@@ -77,7 +74,7 @@ const OAuthCallback = () => {
     };
 
     processOAuth();
-  }, [searchParams, dispatch, navigate]);
+  }, [searchParams, dispatch, navigate, getProfile]);
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-800">
