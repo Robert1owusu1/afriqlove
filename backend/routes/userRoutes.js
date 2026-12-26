@@ -1,99 +1,34 @@
-// routes/userRoutes.js - COMPLETE VERSION
-import express from "express";
-const router = express.Router();
-import {
-    authUser,
-    registerUser,
-    logoutUser,
-    forgotPassword,
-    resetPassword,
-    validateResetToken,
-    getUserProfile,
-    updateUserProfile,
-    getUsers,
-    deleteUser,
-    getUserById,
-    updateUser,
-    verifyEmail,
-    resendOTP,
-    getVerificationStatus
-} from '../controllers/userController.js';
-import { protect, admin } from "../middleware/authMiddleware.js";
+import express from 'express';
+import * as users from '../controllers/userController.js';
+import { admin, protect } from '../middleware/authMiddleware.js';
+import { validate } from '../middleware/validate.js';
+import * as schema from '../validation/schemas.js';
 
-// ============================================
-// PUBLIC ROUTES (No Authentication Required)
-// ============================================
+export default (limiters) => {
+  const router = express.Router();
 
-// Register new user
-// POST /api/users
-router.post('/', registerUser);
+  // Public
+  router.post('/', limiters.register, validate({ body: schema.registerBody }), users.registerUser);
+  router.post('/auth', limiters.login, validate({ body: schema.loginBody }), users.authUser);
+  router.post('/logout', users.logoutUser);
+  router.post('/forgot-password', limiters.passwordReset, validate({ body: schema.forgotPasswordBody }), users.forgotPassword);
+  router.get('/reset-password/:token', limiters.resetToken, validate({ params: schema.resetTokenParams }), users.validateResetToken);
+  router.post('/reset-password/:token', limiters.resetToken,
+    validate({ params: schema.resetTokenParams, body: schema.resetPasswordBody }), users.resetPassword);
 
-// Login user
-// POST /api/users/auth
-router.post('/auth', authUser);
+  // Logged-in user, own account only
+  router.post('/verify-email', protect, limiters.emailCode, validate({ body: schema.verifyEmailBody }), users.verifyEmail);
+  router.post('/resend-otp', protect, limiters.emailCode, validate({ body: schema.noBody }), users.resendOTP);
+  router.get('/verification-status', protect, users.getVerificationStatus);
+  router.get('/profile', protect, users.getUserProfile);
+  router.put('/profile', protect, validate({ body: schema.profileBody }), users.updateUserProfile);
+  router.put('/password', protect, limiters.credentials, validate({ body: schema.changePasswordBody }), users.changePassword);
+  router.put('/email', protect, limiters.credentials, validate({ body: schema.changeEmailBody }), users.changeEmail);
 
-// Logout user
-// POST /api/users/logout
-router.post('/logout', logoutUser);
-
-// ============================================
-// PASSWORD RESET ROUTES (Public)
-// ============================================
-
-// Request password reset (sends email with reset link)
-// POST /api/users/forgot-password
-router.post('/forgot-password', forgotPassword);
-
-// Validate reset token (check if token is valid and not expired)
-// GET /api/users/reset-password/:token
-router.get('/reset-password/:token', validateResetToken);
-
-// Reset password with token
-// POST /api/users/reset-password/:token
-router.post('/reset-password/:token', resetPassword);
-
-// ============================================
-// EMAIL VERIFICATION ROUTES (Protected)
-// ============================================
-
-// Verify email with OTP
-// POST /api/users/verify-email
-router.post('/verify-email', protect, verifyEmail);
-
-// Resend OTP
-// POST /api/users/resend-otp
-router.post('/resend-otp', protect, resendOTP);
-
-// Get verification status
-// GET /api/users/verification-status
-router.get('/verification-status', protect, getVerificationStatus);
-
-// ============================================
-// USER PROFILE ROUTES (Protected)
-// ============================================
-
-// Get current user profile & Update current user profile
-// GET /api/users/profile
-// PUT /api/users/profile
-router.route('/profile')
-    .get(protect, getUserProfile)
-    .put(protect, updateUserProfile);
-
-// ============================================
-// ADMIN ROUTES (Protected + Admin Only)
-// ============================================
-
-// Get all users (admin only)
-// GET /api/users
-router.get('/', protect, admin, getUsers);
-
-// User management by ID (admin only)
-// DELETE /api/users/:id - Delete user
-// GET /api/users/:id - Get user by ID
-// PUT /api/users/:id - Update user
-router.route('/:id')
-    .delete(protect, admin, deleteUser)
-    .get(protect, admin, getUserById)
-    .put(protect, admin, updateUser);
-
-export default router;
+  // Admin
+  router.get('/', protect, admin, validate({ query: schema.usersQuery }), users.getUsers);
+  router.get('/:id', protect, admin, validate({ params: schema.idParams }), users.getUserById);
+  router.put('/:id', protect, admin, validate({ params: schema.idParams, body: schema.adminUserBody }), users.updateUser);
+  router.delete('/:id', protect, admin, validate({ params: schema.idParams }), users.deleteUser);
+  return router;
+};

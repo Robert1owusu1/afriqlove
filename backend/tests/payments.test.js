@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { after, before, test } from 'node:test';
+import { address, PAYSTACK_KEY, startApp } from './helpers/setup.js';
+
+let app, alice, bob, productId;
+before(async () => {
+  app = await startApp('payments');
+  alice = await app.createUser();
+  bob = await app.createUser();
+  productId = await app.createProduct();
+});
+after(() => app.stop());
+
+// 2 x 25.50 = 51.00, free shipping, 10% tax = 56.10
+const body = () => ({ items: [{ productId, quantity: 2, size: 's' }], shippingAddress: address, paymentMethod: 'card' });
+const TOTAL = 5610;
+const placeOrder = async (who = alice) => {
+  await app.restart(); // clears the one-minute order limit
+  const response = await who.api.post('/api/orders', body());
+  assert.equal(response.status, 201, response.text);
+  return response.json;
+};
+const pay = async (order, who = alice) => (await who.api.post('/api/payments/initialize', { orderId: order.id })).json.reference;
+const paystackSays = (reference, fields = {}) =>
+  app.answers.set(reference, { status: 'success', reference, amount: TOTAL, currency: 'GHS', channel: 'card', ...fields });
+const webhook = (event, signature) => {
+  const raw = typeof event === 'string' ? event : JSON.stringify(event);
+  return app.client().post('/api/payments/paystack-webhook', undefined, {
+    raw, headers: {
+      origin: '', 'content-type': 'application/json',
+      'x-paystack-signature': signature ?? crypto.createHmac('sha512', PAYSTACK_KEY).update(raw).digest('hex'),
+    },
+  });
+};
+const statusOf = async (order) => {
+  const [[row]] = await app.pool.query('SELECT paymentStatus, orderStatus FROM orders WHERE id = ?', [order.id]);
+  return `${row.paymentStatus}/${row.orderStatus}`;
+};
+
+test('prices, totals and paid status sent by the browser are rejected', async () => {
+  const items = body().items;
+  for (const extra of [{ totalAmount: 1 }, { paymentStatus: 'paid' }, { discount: 50 }, { tax: 0 }, { shippingCost: 0 }, { userId: bob.user.id }]) {
+    assert.equal((await alice.api.post('/api/orders', { ...body(), ...extra })).status, 400, JSON.stringify(extra));
+  }
+  await app.restart();
+  for (const change of [{ price: 0.01 }, { quantity: 0 }, { quantity: -1 }, { quantity: 1.5 }, { size: 'XXL' }, { size: null }, { productId: 99999 }]) {
+    assert.equal((await alice.api.post('/api/orders', { ...body(), items: [{ ...items[0], ...change }] })).status, 400, JSON.stringify(change));
+  }
+});
+
+test('the server sets the price from the database', async () => {
+  const order = await placeOrder();
+  assert.equal(order.totalPesewas, TOTAL);
+  assert.deepEqual([order.totalAmount, order.tax, order.shippingCost, order.currency, order.paymentStatus], ['56.10', '5.10', '0.00', 'GHS', 'pending']);
+  assert.equal(order.shippingAddress.address, address.address); // stored as typed
+  const quote = await alice.api.post('/api/orders/quote', { items: [{ productId, quantity: 1, size: 'M' }] });
+  assert.deepEqual([quote.json.subtotal, quote.json.tax, quote.json.shipping, quote.json.total], ['25.50', '2.55', '5.00', '33.05']);
+  await pay(order);
+  const sent = app.paystack.initialize.mock.calls.at(-1).arguments[0];
+  assert.deepEqual([sent.amountPesewas, sent.email], [TOTAL, alice.user.email]);
+});
+
+test('a confirmed payment marks the order as paid once', async () => {
+  const order = await placeOrder();
+  const reference = await pay(order);
+  assert.equal((await alice.api.post('/api/payments/verify', { reference })).json.paid, false);
+  assert.equal(await statusOf(order), 'pending/pending');
+  paystackSays(reference);
+  assert.deepEqual((await alice.api.post('/api/payments/verify', { reference })).json, { status: 'success', orderId: order.id, paid: true });
+  assert.equal(await statusOf(order), 'paid/processing');
+  assert.equal((await alice.api.post('/api/payments/initialize', { orderId: order.id })).status, 409);
+});
+
+test('wrong amount, currency or reference never pays an order', async () => {
+  for (const wrong of [{ amount: TOTAL - 1 }, { amount: 1 }, { amount: String(TOTAL) }, { currency: 'NGN' }, { reference: 'other' }]) {
+    const order = await placeOrder();
+    const reference = await pay(order);
+    paystackSays(reference, wrong);
+    const event = { event: 'charge.success', data: { reference, amount: TOTAL, currency: 'GHS', status: 'success' } };
+    assert.equal((await webhook(event)).status, 200);
+    assert.equal(await statusOf(order), 'pending/pending', JSON.stringify(wrong));
+  }
+  for (const status of ['failed', 'abandoned', 'pending', 'reversed']) {
+    const order = await placeOrder();
+    const reference = await pay(order);
+    paystackSays(reference, { status });
+    await alice.api.post('/api/payments/verify', { reference });
+    assert.equal(await statusOf(order), 'pending/pending', status);
+  }
+});
+
+test('webhooks need a valid signature over the exact bytes', async () => {
+  const order = await placeOrder();
+  const reference = await pay(order);
+  paystackSays(reference);
+  const raw = `{ "event":"charge.success",  "data":{"reference":"${reference}","note":"a\\/b <&> \\u00e9"} }`;
+  const good = crypto.createHmac('sha512', PAYSTACK_KEY).update(raw).digest('hex');
+  for (const bad of ['', 'zz', good.slice(0, -2), `${good.slice(0, -2)}00`, crypto.createHmac('sha512', 'wrong').update(raw).digest('hex')]) {
+    if (bad !== good) assert.equal((await webhook(raw, bad)).status, 401, bad);
+  }
+  assert.equal((await webhook(raw.replace('  ', ' '), good)).status, 401);
+  assert.equal(await statusOf(order), 'pending/pending');
+  assert.equal((await webhook(raw)).status, 200);
+  assert.equal(await statusOf(order), 'paid/processing');
+});
+
+test('repeated and simultaneous webhooks settle a payment once', async () => {
+  const order = await placeOrder();
+  const reference = await pay(order);
+  paystackSays(reference);
+  const event = { event: 'charge.success', data: { reference } };
+  const results = await Promise.all([...Array(8).fill().map(() => webhook(event)), alice.api.post('/api/payments/verify', { reference })]);
+  assert.ok(results.every((result) => result.status === 200), results.map((r) => r.status).join());
+  await webhook(event);
+  const [rows] = await app.pool.query("SELECT id FROM audit_log WHERE action = 'payment.success' AND targetId = ?", [String(order.id)]);
+  assert.equal(rows.length, 1);
+});
+
+test('one payment reference cannot pay for two orders', async () => {
+  const [first, second] = [await placeOrder(), await placeOrder()];
+  const reference = await pay(first);
+  paystackSays(reference);
+  await alice.api.post('/api/payments/verify', { reference });
+  await webhook({ event: 'charge.success', data: { reference, metadata: { orderId: second.id } } });
+  assert.equal((await alice.api.post('/api/payments/verify', { reference, orderId: second.id })).status, 400);
+  assert.equal(await statusOf(second), 'pending/pending');
+  await assert.rejects(app.pool.query('INSERT INTO payments (reference, orderId, amountPesewas) VALUES (?, ?, 1)', [reference, second.id]), /Duplicate/);
+});
+
+test('a second payment for a paid order is recorded for refund', async () => {
+  const order = await placeOrder();
+  const references = [await pay(order), await pay(order)];
+  for (const reference of references) {
+    paystackSays(reference);
+    await alice.api.post('/api/payments/verify', { reference });
+  }
+  const [rows] = await app.pool.query('SELECT status FROM payments WHERE orderId = ? ORDER BY status', [order.id]);
+  assert.deepEqual(rows.map((row) => row.status), ['success', 'duplicate']);
+});
+
+test('unknown references are ignored and Paystack failures are retried', async () => {
+  assert.equal((await webhook({ event: 'charge.success', data: { reference: 'someone-elses' } })).status, 200);
+  const order = await placeOrder();
+  const reference = await pay(order);
+  const { HttpError } = await import('../utils/httpError.js');
+  app.paystack.verify.mock.mockImplementationOnce(async () => { throw new HttpError(502, 'down'); });
+  assert.equal((await webhook({ event: 'charge.success', data: { reference } })).status, 502);
+  assert.equal(await statusOf(order), 'pending/pending');
+});
+
+test('paid orders cannot be removed', async () => {
+  const admin = await app.createUser('admin');
+  const order = await placeOrder();
+  const reference = await pay(order);
+  paystackSays(reference);
+  await alice.api.post('/api/payments/verify', { reference });
+  assert.equal((await admin.api.delete(`/api/orders/${order.id}`)).status, 409);
+});

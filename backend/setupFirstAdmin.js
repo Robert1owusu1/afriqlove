@@ -1,10 +1,8 @@
 // setupFirstAdmin.js - Secure one-time admin setup script
-import dotenv from 'dotenv';
-dotenv.config();
-
 import readline from 'readline';
 import User from './models/usersModel.js';
 import pool from './config/db.js';
+import { primaryFrontendUrl } from './config/env.js';
 
 const rl = readline.createInterface({
   input: process.stdin,
@@ -121,7 +119,7 @@ const setupAdmin = async () => {
       email: email.trim().toLowerCase(),
       password: password,
       role: 'admin',
-      isActive: true
+      isEmailVerified: true
     };
 
     const user = await User.create(userData);
@@ -130,11 +128,6 @@ const setupAdmin = async () => {
       throw new Error('Failed to create admin user');
     }
 
-    // Manually set email as verified (bypass OTP for first admin)
-    await pool.query(
-      'UPDATE users SET isEmailVerified = 1, emailVerifiedAt = NOW() WHERE id = ?',
-      [user.id]
-    );
 
     console.log('='.repeat(60));
     console.log('✅ ADMIN ACCOUNT CREATED SUCCESSFULLY!');
@@ -144,7 +137,7 @@ const setupAdmin = async () => {
     console.log(`🔑 Role: Admin`);
     console.log(`✉️  Email Verified: Yes`);
     console.log(`\n🎉 You can now login to the admin panel!`);
-    console.log(`🌐 Admin URL: ${process.env.FRONTEND_URL || 'http://localhost:5173'}/login\n`);
+    console.log(`🌐 Admin URL: ${primaryFrontendUrl}/login\n`);
     console.log('🔒 SECURITY NOTE: This script will not run again.\n');
     console.log('='.repeat(60) + '\n');
 
