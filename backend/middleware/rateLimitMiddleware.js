@@ -1,6 +1,6 @@
 // Limits by IP address and, where someone could spread guesses over many addresses, by account too.
 // Counts are kept in memory, which is right for one server. Use a shared store before running several.
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
 const MINUTE = 60 * 1000;
 const limiter = (minutes, limit, options = {}) => rateLimit({

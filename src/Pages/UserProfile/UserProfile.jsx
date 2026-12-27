@@ -11,6 +11,145 @@ import AccountSecurity from '../../components/AccountSecurity/AccountSecurity';
 import { toast } from 'react-toastify';
 import { useGetMyOrdersQuery } from '../../slices/ordersApiSlice';
 
+const ProfilePictureUpload = ({ userInfo, avatar }) => {
+  const dispatch = useDispatch();
+  const fileInputRef = useRef(null);
+  const [isUploading, setIsUploading] = useState(false);
+  
+  const [uploadProfilePicture] = useUploadProfilePictureMutation();
+  const [deleteProfilePicture] = useDeleteProfilePictureMutation();
+
+  const handleFileSelect = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('Please upload a valid image file (JPG, PNG, GIF, or WEBP)');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image size must be less than 5MB');
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('profilePicture', file);
+
+      const result = await uploadProfilePicture(formData).unwrap();
+      
+      dispatch(setCredentials({
+        ...userInfo,
+        profilePicture: result.profilePicture
+      }));
+
+      toast.success('Profile picture updated successfully!');
+    } catch (error) {
+      toast.error(error?.data?.message || 'Failed to upload profile picture');
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleDeletePicture = async () => {
+    if (!userInfo.profilePicture) {
+      toast.info('No profile picture to delete');
+      return;
+    }
+
+    if (!window.confirm('Are you sure you want to delete your profile picture?')) {
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      await deleteProfilePicture().unwrap();
+      
+      dispatch(setCredentials({
+        ...userInfo,
+        profilePicture: null
+      }));
+
+      toast.success('Profile picture deleted successfully');
+    } catch (error) {
+      toast.error(error?.data?.message || 'Failed to delete profile picture');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const profilePictureUrl = avatar 
+    ? (avatar.startsWith('http') 
+        ? avatar 
+        : `${window.location.origin}${avatar}`)
+    : null;
+
+  return (
+    <div className="relative group">
+      <div className="w-16 h-16 rounded-full border-4 border-white/20 overflow-hidden bg-white/10 flex items-center justify-center relative">
+        {isUploading ? (
+          <BiLoaderAlt className="text-white text-2xl animate-spin" />
+        ) : profilePictureUrl ? (
+          <img 
+            src={profilePictureUrl} 
+            alt="Profile"
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              e.target.onerror = null;
+              e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"%3E%3Cpath d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/%3E%3C/svg%3E';
+            }}
+          />
+        ) : (
+          <FaUser className="text-white text-2xl" />
+        )}
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+        onChange={handleFileSelect}
+        className="hidden"
+        disabled={isUploading}
+      />
+
+      <div className="absolute -bottom-1 -right-1 flex gap-1">
+        <button
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploading}
+          className="bg-primary text-white p-1.5 rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+          type="button"
+          aria-label="Upload profile picture"
+          title="Upload profile picture"
+        >
+          <FaCamera className="text-xs" />
+        </button>
+
+        {userInfo.profilePicture && (
+          <button
+            onClick={handleDeletePicture}
+            disabled={isUploading}
+            className="bg-red-500 text-white p-1.5 rounded-full hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+            type="button"
+            aria-label="Delete profile picture"
+            title="Delete profile picture"
+          >
+            <FaTrash className="text-xs" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const CustomerProfile = () => {
   const [activeSection, setActiveSection] = useState('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
@@ -103,144 +242,6 @@ const CustomerProfile = () => {
     favoriteDesigns: userInfo.favoriteDesigns || 0,
     role: userInfo.role || 'customer',
     isAdmin: userInfo.isAdmin || userInfo.role === 'admin'
-  };
-
-  const ProfilePictureUpload = () => {
-    const fileInputRef = useRef(null);
-    const [isUploading, setIsUploading] = useState(false);
-    
-    const [uploadProfilePicture] = useUploadProfilePictureMutation();
-    const [deleteProfilePicture] = useDeleteProfilePictureMutation();
-
-    const handleFileSelect = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-      if (!allowedTypes.includes(file.type)) {
-        toast.error('Please upload a valid image file (JPG, PNG, GIF, or WEBP)');
-        return;
-      }
-
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error('Image size must be less than 5MB');
-        return;
-      }
-
-      setIsUploading(true);
-
-      try {
-        const formData = new FormData();
-        formData.append('profilePicture', file);
-
-        const result = await uploadProfilePicture(formData).unwrap();
-        
-        dispatch(setCredentials({
-          ...userInfo,
-          profilePicture: result.profilePicture
-        }));
-
-        toast.success('Profile picture updated successfully!');
-      } catch (error) {
-        toast.error(error?.data?.message || 'Failed to upload profile picture');
-      } finally {
-        setIsUploading(false);
-        if (fileInputRef.current) {
-          fileInputRef.current.value = '';
-        }
-      }
-    };
-
-    const handleDeletePicture = async () => {
-      if (!userInfo.profilePicture) {
-        toast.info('No profile picture to delete');
-        return;
-      }
-
-      if (!window.confirm('Are you sure you want to delete your profile picture?')) {
-        return;
-      }
-
-      setIsUploading(true);
-
-      try {
-        await deleteProfilePicture().unwrap();
-        
-        dispatch(setCredentials({
-          ...userInfo,
-          profilePicture: null
-        }));
-
-        toast.success('Profile picture deleted successfully');
-      } catch (error) {
-        toast.error(error?.data?.message || 'Failed to delete profile picture');
-      } finally {
-        setIsUploading(false);
-      }
-    };
-
-    const profilePictureUrl = customerData.avatar 
-      ? (customerData.avatar.startsWith('http') 
-          ? customerData.avatar 
-          : `${window.location.origin}${customerData.avatar}`)
-      : null;
-
-    return (
-      <div className="relative group">
-        <div className="w-16 h-16 rounded-full border-4 border-white/20 overflow-hidden bg-white/10 flex items-center justify-center relative">
-          {isUploading ? (
-            <BiLoaderAlt className="text-white text-2xl animate-spin" />
-          ) : profilePictureUrl ? (
-            <img 
-              src={profilePictureUrl} 
-              alt="Profile"
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                e.target.onerror = null;
-                e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"%3E%3Cpath d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/%3E%3C/svg%3E';
-              }}
-            />
-          ) : (
-            <FaUser className="text-white text-2xl" />
-          )}
-        </div>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-          onChange={handleFileSelect}
-          className="hidden"
-          disabled={isUploading}
-        />
-
-        <div className="absolute -bottom-1 -right-1 flex gap-1">
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
-            className="bg-primary text-white p-1.5 rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-            type="button"
-            aria-label="Upload profile picture"
-            title="Upload profile picture"
-          >
-            <FaCamera className="text-xs" />
-          </button>
-
-          {userInfo.profilePicture && (
-            <button
-              onClick={handleDeletePicture}
-              disabled={isUploading}
-              className="bg-red-500 text-white p-1.5 rounded-full hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-              type="button"
-              aria-label="Delete profile picture"
-              title="Delete profile picture"
-            >
-              <FaTrash className="text-xs" />
-            </button>
-          )}
-        </div>
-      </div>
-    );
   };
 
   const menuItems = [
@@ -541,7 +542,7 @@ const CustomerProfile = () => {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden sticky top-24">
               <div className="p-6 bg-gradient-to-r from-primary to-secondary text-white">
                 <div className="flex items-center gap-4">
-                  <ProfilePictureUpload />
+                  <ProfilePictureUpload userInfo={userInfo} avatar={customerData.avatar} />
                   <div>
                     <h3 className="font-bold text-lg">{customerData.name}</h3>
                     <p className="text-white/80 text-sm">{customerData.email}</p>
