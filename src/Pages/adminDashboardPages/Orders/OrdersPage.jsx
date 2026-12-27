@@ -148,7 +148,7 @@ const OrderDetailsModal = ({ order, onClose, onUpdate, onDelete }) => {
         <div className="p-6 space-y-6">
           <section>
             <h3 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">Customer Information</h3>
-            <div className="grid grid-cols-2 gap-4 bg-gray-50 dark:bg-gray-700 p-4 rounded">
+            <div className="grid grid-cols-2 gap-4 bg-gray-50 dark:bg-gray-700 p-4 rounded-sm">
               <div>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Name</p>
                 <p className="font-medium text-gray-800 dark:text-white">{sanitizeString(order.firstName)} {sanitizeString(order.lastName)}</p>
@@ -162,7 +162,7 @@ const OrderDetailsModal = ({ order, onClose, onUpdate, onDelete }) => {
 
           <section>
             <h3 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">Order Information</h3>
-            <div className="grid grid-cols-2 gap-4 bg-gray-50 dark:bg-gray-700 p-4 rounded">
+            <div className="grid grid-cols-2 gap-4 bg-gray-50 dark:bg-gray-700 p-4 rounded-sm">
               <div>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Order Date</p>
                 <p className="font-medium text-gray-800 dark:text-white">{formatDate(order.created_at)}</p>
@@ -185,7 +185,7 @@ const OrderDetailsModal = ({ order, onClose, onUpdate, onDelete }) => {
           {shippingAddress && Object.keys(shippingAddress).length > 0 && (
             <section>
               <h3 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">Shipping Address</h3>
-              <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded text-gray-800 dark:text-white">
+              <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-sm text-gray-800 dark:text-white">
                 <p>{sanitizeString(shippingAddress.street)}</p>
                 <p>{sanitizeString(shippingAddress.city)}, {sanitizeString(shippingAddress.state)} {sanitizeString(shippingAddress.zip)}</p>
               </div>
@@ -196,7 +196,7 @@ const OrderDetailsModal = ({ order, onClose, onUpdate, onDelete }) => {
             <h3 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">Order Items</h3>
             <div className="space-y-2">
               {items.length > 0 ? items.map((item, index) => (
-                <div key={index} className="flex justify-between items-center bg-gray-50 dark:bg-gray-700 p-3 rounded">
+                <div key={index} className="flex justify-between items-center bg-gray-50 dark:bg-gray-700 p-3 rounded-sm">
                   <div>
                     <p className="font-medium text-gray-800 dark:text-white">{sanitizeString(item.name || item.productName || 'Product')}</p>
                     <p className="text-sm text-gray-600 dark:text-gray-400">Qty: {Number(item.quantity || item.qty || 1)}</p>
@@ -401,7 +401,7 @@ const OrdersPage = () => {
               placeholder="Search by order number, customer name, or email..." 
               value={searchQuery} 
               onChange={(e) => setSearchQuery(e.target.value)} 
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 text-gray-800 dark:text-white" 
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-600 text-gray-800 dark:text-white" 
             />
             <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
           </div>
@@ -468,21 +468,21 @@ const OrdersPage = () => {
                       <div className="flex gap-2">
                         <button 
                           onClick={() => { setSelectedOrder(order); setShowModal(true); }} 
-                          className="p-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900 rounded"
+                          className="p-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900 rounded-sm"
                           title="View Details"
                         >
                           <FaEye />
                         </button>
                         <button 
                           onClick={() => handleMarkDelivered(order.id)} 
-                          className="p-2 text-green-600 hover:bg-green-50 dark:hover:bg-green-900 rounded"
+                          className="p-2 text-green-600 hover:bg-green-50 dark:hover:bg-green-900 rounded-sm"
                           title="Mark as Delivered"
                         >
                           <FaCheck />
                         </button>
                         <button 
                           onClick={() => handleDeleteOrder(order.id)} 
-                          className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900 rounded"
+                          className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900 rounded-sm"
                           title="Delete Order"
                         >
                           <FaTrash />

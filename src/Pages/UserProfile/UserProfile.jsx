@@ -11,6 +11,145 @@ import AccountSecurity from '../../components/AccountSecurity/AccountSecurity';
 import { toast } from 'react-toastify';
 import { useGetMyOrdersQuery } from '../../slices/ordersApiSlice';
 
+const ProfilePictureUpload = ({ userInfo, avatar }) => {
+  const dispatch = useDispatch();
+  const fileInputRef = useRef(null);
+  const [isUploading, setIsUploading] = useState(false);
+  
+  const [uploadProfilePicture] = useUploadProfilePictureMutation();
+  const [deleteProfilePicture] = useDeleteProfilePictureMutation();
+
+  const handleFileSelect = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('Please upload a valid image file (JPG, PNG, GIF, or WEBP)');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image size must be less than 5MB');
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('profilePicture', file);
+
+      const result = await uploadProfilePicture(formData).unwrap();
+      
+      dispatch(setCredentials({
+        ...userInfo,
+        profilePicture: result.profilePicture
+      }));
+
+      toast.success('Profile picture updated successfully!');
+    } catch (error) {
+      toast.error(error?.data?.message || 'Failed to upload profile picture');
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleDeletePicture = async () => {
+    if (!userInfo.profilePicture) {
+      toast.info('No profile picture to delete');
+      return;
+    }
+
+    if (!window.confirm('Are you sure you want to delete your profile picture?')) {
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      await deleteProfilePicture().unwrap();
+      
+      dispatch(setCredentials({
+        ...userInfo,
+        profilePicture: null
+      }));
+
+      toast.success('Profile picture deleted successfully');
+    } catch (error) {
+      toast.error(error?.data?.message || 'Failed to delete profile picture');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const profilePictureUrl = avatar 
+    ? (avatar.startsWith('http') 
+        ? avatar 
+        : `${window.location.origin}${avatar}`)
+    : null;
+
+  return (
+    <div className="relative group">
+      <div className="w-16 h-16 rounded-full border-4 border-white/20 overflow-hidden bg-white/10 flex items-center justify-center relative">
+        {isUploading ? (
+          <BiLoaderAlt className="text-white text-2xl animate-spin" />
+        ) : profilePictureUrl ? (
+          <img 
+            src={profilePictureUrl} 
+            alt="Profile"
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              e.target.onerror = null;
+              e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"%3E%3Cpath d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/%3E%3C/svg%3E';
+            }}
+          />
+        ) : (
+          <FaUser className="text-white text-2xl" />
+        )}
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+        onChange={handleFileSelect}
+        className="hidden"
+        disabled={isUploading}
+      />
+
+      <div className="absolute -bottom-1 -right-1 flex gap-1">
+        <button
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploading}
+          className="bg-primary text-white p-1.5 rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+          type="button"
+          aria-label="Upload profile picture"
+          title="Upload profile picture"
+        >
+          <FaCamera className="text-xs" />
+        </button>
+
+        {userInfo.profilePicture && (
+          <button
+            onClick={handleDeletePicture}
+            disabled={isUploading}
+            className="bg-red-500 text-white p-1.5 rounded-full hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+            type="button"
+            aria-label="Delete profile picture"
+            title="Delete profile picture"
+          >
+            <FaTrash className="text-xs" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const CustomerProfile = () => {
   const [activeSection, setActiveSection] = useState('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
@@ -105,144 +244,6 @@ const CustomerProfile = () => {
     isAdmin: userInfo.isAdmin || userInfo.role === 'admin'
   };
 
-  const ProfilePictureUpload = () => {
-    const fileInputRef = useRef(null);
-    const [isUploading, setIsUploading] = useState(false);
-    
-    const [uploadProfilePicture] = useUploadProfilePictureMutation();
-    const [deleteProfilePicture] = useDeleteProfilePictureMutation();
-
-    const handleFileSelect = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-      if (!allowedTypes.includes(file.type)) {
-        toast.error('Please upload a valid image file (JPG, PNG, GIF, or WEBP)');
-        return;
-      }
-
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error('Image size must be less than 5MB');
-        return;
-      }
-
-      setIsUploading(true);
-
-      try {
-        const formData = new FormData();
-        formData.append('profilePicture', file);
-
-        const result = await uploadProfilePicture(formData).unwrap();
-        
-        dispatch(setCredentials({
-          ...userInfo,
-          profilePicture: result.profilePicture
-        }));
-
-        toast.success('Profile picture updated successfully!');
-      } catch (error) {
-        toast.error(error?.data?.message || 'Failed to upload profile picture');
-      } finally {
-        setIsUploading(false);
-        if (fileInputRef.current) {
-          fileInputRef.current.value = '';
-        }
-      }
-    };
-
-    const handleDeletePicture = async () => {
-      if (!userInfo.profilePicture) {
-        toast.info('No profile picture to delete');
-        return;
-      }
-
-      if (!window.confirm('Are you sure you want to delete your profile picture?')) {
-        return;
-      }
-
-      setIsUploading(true);
-
-      try {
-        await deleteProfilePicture().unwrap();
-        
-        dispatch(setCredentials({
-          ...userInfo,
-          profilePicture: null
-        }));
-
-        toast.success('Profile picture deleted successfully');
-      } catch (error) {
-        toast.error(error?.data?.message || 'Failed to delete profile picture');
-      } finally {
-        setIsUploading(false);
-      }
-    };
-
-    const profilePictureUrl = customerData.avatar 
-      ? (customerData.avatar.startsWith('http') 
-          ? customerData.avatar 
-          : `${window.location.origin}${customerData.avatar}`)
-      : null;
-
-    return (
-      <div className="relative group">
-        <div className="w-16 h-16 rounded-full border-4 border-white/20 overflow-hidden bg-white/10 flex items-center justify-center relative">
-          {isUploading ? (
-            <BiLoaderAlt className="text-white text-2xl animate-spin" />
-          ) : profilePictureUrl ? (
-            <img 
-              src={profilePictureUrl} 
-              alt="Profile"
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                e.target.onerror = null;
-                e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"%3E%3Cpath d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/%3E%3C/svg%3E';
-              }}
-            />
-          ) : (
-            <FaUser className="text-white text-2xl" />
-          )}
-        </div>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-          onChange={handleFileSelect}
-          className="hidden"
-          disabled={isUploading}
-        />
-
-        <div className="absolute -bottom-1 -right-1 flex gap-1">
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
-            className="bg-primary text-white p-1.5 rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-            type="button"
-            aria-label="Upload profile picture"
-            title="Upload profile picture"
-          >
-            <FaCamera className="text-xs" />
-          </button>
-
-          {userInfo.profilePicture && (
-            <button
-              onClick={handleDeletePicture}
-              disabled={isUploading}
-              className="bg-red-500 text-white p-1.5 rounded-full hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-              type="button"
-              aria-label="Delete profile picture"
-              title="Delete profile picture"
-            >
-              <FaTrash className="text-xs" />
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  };
-
   const menuItems = [
     { id: 'dashboard', name: 'Dashboard', icon: FaUser },
     { id: 'orders', name: 'Order History', icon: FaShoppingBag },
@@ -256,7 +257,7 @@ const CustomerProfile = () => {
 
   const renderDashboard = () => (
     <div className="space-y-6">
-      <div className="bg-gradient-to-r from-primary to-secondary rounded-xl p-6 text-white">
+      <div className="bg-linear-to-r from-primary to-secondary rounded-xl p-6 text-white">
         <div className="flex justify-between items-start">
           <div>
             <h2 className="text-2xl font-bold mb-2">Welcome back, {customerData.name}!</h2>
@@ -391,7 +392,7 @@ const CustomerProfile = () => {
               placeholder="Search orders..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-none focus:border-primary"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-hidden focus:border-primary"
             />
             <IoMdSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
           </div>
@@ -487,15 +488,15 @@ const CustomerProfile = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">First name *</label>
-                <input id="firstName" name="firstName" defaultValue={userInfo.firstName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" required />
+                <input id="firstName" name="firstName" defaultValue={userInfo.firstName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:border-primary" required />
               </div>
               <div>
                 <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Last name</label>
-                <input id="lastName" name="lastName" defaultValue={userInfo.lastName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" />
+                <input id="lastName" name="lastName" defaultValue={userInfo.lastName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:border-primary" />
               </div>
               <div>
                 <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Phone</label>
-                <input id="phone" name="phone" defaultValue={userInfo.phone || ''} maxLength={20} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" />
+                <input id="phone" name="phone" defaultValue={userInfo.phone || ''} maxLength={20} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:border-primary" />
               </div>
             </div>
             
@@ -525,7 +526,7 @@ const CustomerProfile = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
-      <div className="bg-white dark:bg-gray-800 shadow-sm">
+      <div className="bg-white dark:bg-gray-800 shadow-xs">
         <div className="container mx-auto px-4 py-3">
           <nav className="text-sm">
             <span className="text-gray-600 dark:text-gray-400">Home</span>
@@ -539,9 +540,9 @@ const CustomerProfile = () => {
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="lg:w-1/4">
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden sticky top-24">
-              <div className="p-6 bg-gradient-to-r from-primary to-secondary text-white">
+              <div className="p-6 bg-linear-to-r from-primary to-secondary text-white">
                 <div className="flex items-center gap-4">
-                  <ProfilePictureUpload />
+                  <ProfilePictureUpload userInfo={userInfo} avatar={customerData.avatar} />
                   <div>
                     <h3 className="font-bold text-lg">{customerData.name}</h3>
                     <p className="text-white/80 text-sm">{customerData.email}</p>

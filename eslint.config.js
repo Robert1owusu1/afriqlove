@@ -10,7 +10,7 @@ export default defineConfig([
     files: ['**/*.{js,jsx}'],
     extends: [
       js.configs.recommended,
-      reactHooks.configs['recommended-latest'],
+      reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
     languageOptions: {
@@ -23,6 +23,8 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // Advice about speed, not a mistake.
+      'react-hooks/set-state-in-effect': 'warn',
       // Logs in the browser can expose customer details.
       'no-console': ['error', { allow: ['error', 'warn'] }],
     },

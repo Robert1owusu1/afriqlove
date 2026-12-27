@@ -87,7 +87,7 @@ function IconInput({
           onBlur={() => setIsFocused(false)}
           disabled={disabled}
           required={required}
-          className="bg-transparent outline-none text-white placeholder:text-white/50 w-full disabled:opacity-50"
+          className="bg-transparent outline-hidden text-white placeholder:text-white/50 w-full disabled:opacity-50"
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={error ? `${placeholder}-error` : undefined}
           {...props} 
@@ -236,11 +236,11 @@ const Login = () => {
 
   return (
     <>
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-800 bg-[length:400%_400%] animate-gradient-cycle px-4"> 
-        <div className="form-container flex flex-col-reverse lg:flex-row w-full max-w-6xl mx-auto shadow-2xl overflow-hidden rounded-3xl backdrop-blur-sm bg-white/5 border border-white/10">
+      <div className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-900 via-purple-900 to-slate-800 bg-size-[400%_400%] animate-gradient-cycle px-4"> 
+        <div className="form-container flex flex-col-reverse lg:flex-row w-full max-w-6xl mx-auto shadow-2xl overflow-hidden rounded-3xl backdrop-blur-xs bg-white/5 border border-white/10">
           
           {/* Form Section */}
-          <div className="form-section w-full lg:w-1/2 px-6 sm:px-10 py-10 bg-gradient-to-br from-slate-800/90 to-slate-700/90 backdrop-blur-xl">
+          <div className="form-section w-full lg:w-1/2 px-6 sm:px-10 py-10 bg-linear-to-br from-slate-800/90 to-slate-700/90 backdrop-blur-xl">
 
             {/* Logo */}
             <div className="logo-wrap flex justify-center lg:justify-start gap-x-2 items-center mb-8">
@@ -297,7 +297,7 @@ const Login = () => {
                     type="checkbox" 
                     checked={formData.rememberMe}
                     onChange={(e) => handleInputChange('rememberMe', e.target.checked)}
-                    className="w-4 h-4 text-amber-400 bg-transparent border-white/30 rounded focus:ring-amber-400 focus:ring-2"
+                    className="w-4 h-4 text-amber-400 bg-transparent border-white/30 rounded-sm focus:ring-amber-400 focus:ring-2"
                     disabled={isLoading}
                   />
                   <span className="text-white/80 text-sm">Remember me</span>
@@ -321,7 +321,7 @@ const Login = () => {
               <button 
                 type="submit" 
                 disabled={isLoading}
-                className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
+                className="w-full bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
               >
                 {isLoading ? (
                   <>
@@ -389,10 +389,10 @@ const Login = () => {
           </div>
 
           {/* Illustration Section */}
-          <div className="illustration-section w-full lg:w-1/2 bg-gradient-to-br from-amber-400 to-orange-500 shadow-2xl flex flex-col items-center justify-center p-8 relative overflow-hidden">
+          <div className="illustration-section w-full lg:w-1/2 bg-linear-to-br from-amber-400 to-orange-500 shadow-2xl flex flex-col items-center justify-center p-8 relative overflow-hidden">
             
             {/* Background Pattern */}
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-300/20 to-transparent"></div>
+            <div className="absolute inset-0 bg-linear-to-br from-amber-300/20 to-transparent"></div>
             <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-32 translate-x-32"></div>
             <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-24 -translate-x-24"></div>
             

@@ -7,7 +7,7 @@ const AboutUs = () => {
   return (
     <div className="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-gray-900 via-gray-800 to-black text-white py-20">
+      <section className="relative bg-linear-to-r from-gray-900 via-gray-800 to-black text-white py-20">
         <div className="container mx-auto px-6 text-center">
           <h1
             data-aos="fade-down"

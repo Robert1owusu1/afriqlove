@@ -17,7 +17,7 @@ const Subscribe = () => {
       className="mb-20 bg-gray-100 dark:bg-gray-800 text-white"
       style={BannerImg}
     >
-      <div className="container backdrop-blur-sm py-10">
+      <div className="container backdrop-blur-xs py-10">
         <div className="space-y-6 max-w-xl mx-auto text-center">
           <h1 className="text-2xl sm:text-4xl font-semibold">
             Get Notified About New Products
@@ -29,7 +29,7 @@ const Subscribe = () => {
               data-aos="fade-up"
               type="email"
               placeholder="Enter your email"
-              className="w-full p-3 rounded-md text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-400"
+              className="w-full p-3 rounded-md text-gray-700 focus:outline-hidden focus:ring-2 focus:ring-orange-400"
             />
             <button
               data-aos="fade-up"

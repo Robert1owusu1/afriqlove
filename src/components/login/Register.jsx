@@ -163,7 +163,7 @@ function IconInput({
           onBlur={() => setIsFocused(false)}
           disabled={disabled}
           required={required}
-          className="bg-transparent outline-none text-white placeholder:text-white/50 w-full disabled:opacity-50"
+          className="bg-transparent outline-hidden text-white placeholder:text-white/50 w-full disabled:opacity-50"
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={error ? `${placeholder}-error` : undefined}
           autoComplete={type === "password" ? "new-password" : "on"}
@@ -417,11 +417,11 @@ const handleSubmit = async (e) => {
 
   return (
     <>
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-800 bg-[length:400%_400%] animate-gradient-cycle px-4">
-        <div className="form-container flex flex-col w-full max-w-md mx-auto shadow-2xl overflow-hidden rounded-3xl backdrop-blur-sm bg-white/5 border border-white/10">
+      <div className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-900 via-purple-900 to-slate-800 bg-size-[400%_400%] animate-gradient-cycle px-4">
+        <div className="form-container flex flex-col w-full max-w-md mx-auto shadow-2xl overflow-hidden rounded-3xl backdrop-blur-xs bg-white/5 border border-white/10">
           
           {/* Form Section */}
-          <div className="w-full px-6 sm:px-8 py-10 bg-gradient-to-br from-slate-800/90 to-slate-700/90 backdrop-blur-xl">
+          <div className="w-full px-6 sm:px-8 py-10 bg-linear-to-br from-slate-800/90 to-slate-700/90 backdrop-blur-xl">
             
             {/* Logo */}
             <div className="logo-wrap flex justify-center gap-x-2 items-center mb-8">
@@ -491,7 +491,7 @@ const handleSubmit = async (e) => {
             {!showForm && (
               <button
                 onClick={() => setShowForm(true)}
-                className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg hover:shadow-xl mb-6"
+                className="w-full bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg hover:shadow-xl mb-6"
               >
                 Sign up with Email
               </button>
@@ -568,7 +568,7 @@ const handleSubmit = async (e) => {
                       type="checkbox" 
                       checked={formData.agreeToTerms}
                       onChange={(e) => handleInputChange('agreeToTerms', e.target.checked)}
-                      className="w-4 h-4 text-amber-400 bg-transparent border-white/30 rounded focus:ring-amber-400 focus:ring-2 mt-0.5"
+                      className="w-4 h-4 text-amber-400 bg-transparent border-white/30 rounded-sm focus:ring-amber-400 focus:ring-2 mt-0.5"
                       disabled={isRegistering}
                     />
                     <span className="text-white/80 text-sm leading-relaxed">
@@ -598,7 +598,7 @@ const handleSubmit = async (e) => {
                 <button 
                   type="submit" 
                   disabled={isRegistering}
-                  className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
+                  className="w-full bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
                 >
                   {isRegistering ? (
                     <>

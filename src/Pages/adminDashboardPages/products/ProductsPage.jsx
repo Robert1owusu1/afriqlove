@@ -194,14 +194,14 @@ const ProductsPage = () => {
             placeholder="Search by product name, category, or tag..." 
             value={searchQuery} 
             onChange={(e) => setSearchQuery(e.target.value)} 
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 text-gray-900 dark:text-white" 
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-600 text-gray-900 dark:text-white" 
           />
           <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
         </div>
         <select 
           value={categoryFilter} 
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 text-gray-900 dark:text-white"
+          className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-600 text-gray-900 dark:text-white"
         >
           {categories.map(cat => (
             <option key={cat} value={cat}>
@@ -242,9 +242,9 @@ const ProductsPage = () => {
                   <tr key={product.id} className="border-t dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td className="p-4">
                       {product.img ? (
-                        <img src={product.img} alt={product.title} className="w-16 h-16 object-cover rounded" />
+                        <img src={product.img} alt={product.title} className="w-16 h-16 object-cover rounded-sm" />
                       ) : (
-                        <div className="w-16 h-16 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center">
+                        <div className="w-16 h-16 bg-gray-200 dark:bg-gray-700 rounded-sm flex items-center justify-center">
                           <FaBox className="text-gray-400" />
                         </div>
                       )}
@@ -258,7 +258,7 @@ const ProductsPage = () => {
                       </div>
                     </td>
                     <td>
-                      <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">
+                      <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-sm text-xs">
                         {sanitizeString(product.category) || 'N/A'}
                       </span>
                     </td>
@@ -285,21 +285,21 @@ const ProductsPage = () => {
                       <div className="flex gap-2">
                         <button 
                           onClick={() => window.open(`/product/${product.id}`, '_blank')} 
-                          className="p-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900 rounded" 
+                          className="p-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900 rounded-sm" 
                           title="View Product"
                         >
                           <FaEye />
                         </button>
                         <button 
                           onClick={() => handleEditProduct(product)} 
-                          className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900 rounded" 
+                          className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900 rounded-sm" 
                           title="Edit Product"
                         >
                           <FaEdit />
                         </button>
                         <button 
                           onClick={() => handleDeleteProduct(product.id)} 
-                          className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900 rounded" 
+                          className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900 rounded-sm" 
                           title="Delete Product"
                         >
                           <FaTrash />

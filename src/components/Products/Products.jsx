@@ -139,7 +139,7 @@ const TrendingProducts = ({ handleOrderPopup }) => {
             <FaFire className="text-orange-500" />
             Top Selling Products For You
           </p>
-          <h1 data-aos="fade-up" className='text-3xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent'>
+          <h1 data-aos="fade-up" className='text-3xl font-bold bg-linear-to-r from-primary to-secondary bg-clip-text text-transparent'>
             Trending Products
           </h1>
           <p data-aos="fade-up" className='text-xs text-gray-400'>
@@ -171,7 +171,7 @@ const TrendingProducts = ({ handleOrderPopup }) => {
                   
                   {/* Trending badge */}
                   {(data.rating >= 4.7 || ["Trending", "Hot", "Best Seller", "Popular"].includes(data.tag)) && (
-                    <div className='absolute top-3 left-3 bg-gradient-to-r from-orange-400 to-red-500 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1 animate-pulse'>
+                    <div className='absolute top-3 left-3 bg-linear-to-r from-orange-400 to-red-500 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1 animate-pulse'>
                       <FaFire className="text-[10px]" />
                       {data.tag || "Trending"}
                     </div>
@@ -185,7 +185,7 @@ const TrendingProducts = ({ handleOrderPopup }) => {
                   )}
 
                   {/* Rating badge */}
-                  <div className='absolute bottom-3 left-3 bg-white/90 backdrop-blur-sm text-gray-800 text-xs px-2 py-1 rounded-full flex items-center gap-1'>
+                  <div className='absolute bottom-3 left-3 bg-white/90 backdrop-blur-xs text-gray-800 text-xs px-2 py-1 rounded-full flex items-center gap-1'>
                     <FaStar className='text-yellow-400 text-[10px]' />
                     <span className="font-semibold">{data.rating || 0}</span>
                   </div>
@@ -228,14 +228,14 @@ const TrendingProducts = ({ handleOrderPopup }) => {
                         (data.colors_available || data.colorsAvailable || data.colors).slice(0, 3).map((color, index) => (
                           <div 
                             key={index}
-                            className={`w-4 h-4 rounded-full border-2 border-white shadow-sm`}
+                            className={`w-4 h-4 rounded-full border-2 border-white shadow-xs`}
                             style={{ backgroundColor: color }}
                             title={color}
                           ></div>
                         ))
                       ) : (
                         <div 
-                          className='w-4 h-4 rounded-full border-2 border-white shadow-sm'
+                          className='w-4 h-4 rounded-full border-2 border-white shadow-xs'
                           style={{ backgroundColor: data.color?.toLowerCase() || '#gray' }}
                         ></div>
                       )}
@@ -268,7 +268,7 @@ const TrendingProducts = ({ handleOrderPopup }) => {
                   {/* Add to cart button */}
                   <button
                     onClick={() => handleAddToCart(data)}
-                    className='w-full bg-gradient-to-r from-primary to-secondary hover:from-secondary hover:to-primary text-white py-2 px-4 rounded-lg font-medium transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2'
+                    className='w-full bg-linear-to-r from-primary to-secondary hover:from-secondary hover:to-primary text-white py-2 px-4 rounded-lg font-medium transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2'
                   >
                     <FaShoppingCart className="text-sm" />
                     Add to Cart
@@ -276,7 +276,7 @@ const TrendingProducts = ({ handleOrderPopup }) => {
                 </div>
 
                 {/* Animated border */}
-                <div className='absolute bottom-0 left-0 w-0 h-1 bg-gradient-to-r from-primary to-secondary group-hover:w-full transition-all duration-500'></div>
+                <div className='absolute bottom-0 left-0 w-0 h-1 bg-linear-to-r from-primary to-secondary group-hover:w-full transition-all duration-500'></div>
               </div>
             ))}
           </div>
@@ -284,12 +284,12 @@ const TrendingProducts = ({ handleOrderPopup }) => {
           {/* View all products */}
           <div className='flex justify-center mt-12'>
             <Link to="/products">
-              <button className='group relative overflow-hidden bg-gradient-to-r from-primary to-secondary hover:from-secondary hover:to-primary text-white py-3 px-8 rounded-full font-semibold transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl flex items-center gap-3'>
+              <button className='group relative overflow-hidden bg-linear-to-r from-primary to-secondary hover:from-secondary hover:to-primary text-white py-3 px-8 rounded-full font-semibold transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl flex items-center gap-3'>
                 <span>View All Products</span>
                 <FaEye className="group-hover:translate-x-1 transition-transform duration-300" />
                 
                 {/* Animated background */}
-                <div className='absolute inset-0 bg-gradient-to-r from-secondary to-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300'></div>
+                <div className='absolute inset-0 bg-linear-to-r from-secondary to-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300'></div>
               </button>
             </Link>
           </div>

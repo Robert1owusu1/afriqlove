@@ -88,7 +88,7 @@ export const sendOTPEmail = async (email, firstName, otp) => {
     await transporter.sendMail(mailOptions);
     return true;
   } catch (error) {
-    throw new Error(`Failed to send verification email: ${error.message}`);
+    throw new Error(`Failed to send verification email: ${error.message}`, { cause: error });
   }
 };
 
@@ -237,7 +237,7 @@ export const sendPasswordResetEmail = async (email, firstName, resetToken) => {
       command: error.command,
       response: error.response
     });
-    throw new Error(`Failed to send password reset email: ${error.message}`);
+    throw new Error(`Failed to send password reset email: ${error.message}`, { cause: error });
   }
 };
 

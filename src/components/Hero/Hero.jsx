@@ -2,7 +2,7 @@ import React from "react";
 import Image1 from "../../assets/hero/women.png";
 import Image2 from "../../assets/hero/shopping.png";
 import Image3 from "../../assets/hero/sale.png";
-import Slider from "react-slick";
+import Slider from "../Slider";
 import { Link } from "react-router-dom";
 
 const ImageList = [
@@ -79,7 +79,7 @@ const Hero = ({ handleOrderPopup }) => {
                     <Link to="/login">
                       <button
                         onClick={handleOrderPopup}
-                        className="bg-gradient-to-r from-primary to-secondary hover:scale-105 duration-200 text-white py-2 px-4 rounded-full"
+                        className="bg-linear-to-r from-primary to-secondary hover:scale-105 duration-200 text-white py-2 px-4 rounded-full"
                       >
                         Order Now
                       </button>
