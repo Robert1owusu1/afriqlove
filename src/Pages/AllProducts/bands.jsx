@@ -27,7 +27,7 @@ const brands = [
 
 const Brands = () => {
   return (
-    <div className="bg-gradient-to-b from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-16">
+    <div className="bg-linear-to-b from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-16">
       <div className="container mx-auto px-6">
         {/* Section Title */}
         <h2

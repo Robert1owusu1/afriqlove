@@ -31,7 +31,7 @@ const CartItem = React.memo(({ item, onRemove, onUpdateQuantity, onUpdateSize, o
         {/* Product Image & Info */}
         <div className="flex items-start gap-4 w-full md:w-2/3">
           <div className="relative">
-            <div className="w-32 h-32 rounded-2xl overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 shadow-lg">
+            <div className="w-32 h-32 rounded-2xl overflow-hidden bg-linear-to-br from-gray-100 to-gray-200 shadow-lg">
               <img
                 src={item.img}
                 alt={item.title}
@@ -68,7 +68,7 @@ const CartItem = React.memo(({ item, onRemove, onUpdateQuantity, onUpdateSize, o
             {/* Size selection */}
             {item.sizes && item.sizes.length > 0 && (
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-600">Size</label>
+                <label className="inline-block text-sm font-medium text-gray-600">Size</label>
                 <div className="flex gap-2" role="group" aria-label="Size selection">
                   {item.sizes.map((size) => (
                     <button
@@ -97,7 +97,7 @@ const CartItem = React.memo(({ item, onRemove, onUpdateQuantity, onUpdateSize, o
             {/* Color selection */}
             {item.colorsAvailable && item.colorsAvailable.length > 0 && (
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-600">Color</label>
+                <label className="inline-block text-sm font-medium text-gray-600">Color</label>
                 <div className="flex gap-3" role="group" aria-label="Color selection">
                   {item.colorsAvailable.map((color) => {
                     const isSelected = item.colors?.[0] === color;
@@ -114,7 +114,7 @@ const CartItem = React.memo(({ item, onRemove, onUpdateQuantity, onUpdateSize, o
                         aria-pressed={isSelected}
                       >
                         {isSelected && (
-                          <FaCheck className="w-4 h-4 text-white absolute inset-0 m-auto drop-shadow-sm" />
+                          <FaCheck className="w-4 h-4 text-white absolute inset-0 m-auto drop-shadow-xs" />
                         )}
                       </button>
                     );
@@ -249,16 +249,16 @@ const CartPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
+    <div className="min-h-screen bg-linear-to-br from-slate-50 via-blue-50 to-indigo-100">
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Modern Header */}
         <div className="mb-12">
           <div className="flex items-center gap-4 mb-6">
-            <div className="w-14 h-14 bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
+            <div className="w-14 h-14 bg-linear-to-br from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
               <FaShoppingCart className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
+              <h1 className="text-4xl font-bold bg-linear-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
                 Your Shopping Cart
               </h1>
               <p className="text-gray-600 mt-1">
@@ -270,13 +270,13 @@ const CartPage = () => {
 
         {cartItems.length === 0 ? (
           <div className="text-center py-20">
-            <div className="w-32 h-32 mx-auto mb-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center shadow-2xl">
+            <div className="w-32 h-32 mx-auto mb-8 bg-linear-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center shadow-2xl">
               <FaShoppingCart className="w-16 h-16 text-white" />
             </div>
             <h2 className="text-3xl font-bold text-gray-800 mb-4">Your cart is empty</h2>
             <p className="text-gray-600 text-lg mb-8">Looks like you haven't added anything yet.</p>
             <Link to="/allproducts">
-              <button className="inline-flex items-center gap-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-4 rounded-2xl font-semibold hover:shadow-2xl transition-all duration-300 hover:scale-105">
+              <button className="inline-flex items-center gap-3 bg-linear-to-r from-blue-600 to-purple-600 text-white px-8 py-4 rounded-2xl font-semibold hover:shadow-2xl transition-all duration-300 hover:scale-105">
                 Start Shopping
                 <FaArrowRight className="w-5 h-5" />
               </button>
@@ -349,7 +349,7 @@ const CartPage = () => {
                       className={`w-full py-4 rounded-2xl font-semibold text-lg transition-all duration-300 flex items-center justify-center gap-2 ${
                         !quote || cartItems.length === 0
                           ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                          : 'bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:shadow-2xl hover:scale-105'
+                          : 'bg-linear-to-r from-blue-600 to-purple-600 text-white hover:shadow-2xl hover:scale-105'
                       }`}
                     >
                       Proceed to Checkout
@@ -365,7 +365,7 @@ const CartPage = () => {
 
                   {/* Promo Section */}
                   {quote && shippingPrice === 0 ? (
-                    <div className="mt-6 p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl border border-green-200">
+                    <div className="mt-6 p-4 bg-linear-to-br from-green-50 to-emerald-50 rounded-2xl border border-green-200">
                       <div className="flex items-center gap-2 mb-2">
                         <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
                           <FaCheck className="w-4 h-4 text-white" />
@@ -374,7 +374,7 @@ const CartPage = () => {
                       </div>
                     </div>
                   ) : (
-                    <div className="mt-6 p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl border border-blue-200">
+                    <div className="mt-6 p-4 bg-linear-to-br from-blue-50 to-indigo-50 rounded-2xl border border-blue-200">
                       <div className="flex items-center gap-2 mb-2">
                         <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
                           <FaShoppingCart className="w-3 h-3 text-white" />
@@ -386,7 +386,7 @@ const CartPage = () => {
                       </p>
                       <div className="mt-2 w-full bg-gray-200 rounded-full h-2">
                         <div 
-                          className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-500"
+                          className="bg-linear-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-500"
                           style={{ width: `${Math.min((subtotal / freeShippingFrom) * 100, 100)}%` }}
                         ></div>
                       </div>
@@ -401,7 +401,7 @@ const CartPage = () => {
         {/* Remove Confirmation Modal */}
         {showRemoveModal && itemToRemove && (
           <div 
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-title"
@@ -450,7 +450,7 @@ const CartPage = () => {
                   </button>
                   <button
                     onClick={() => handleRemoveItem(itemToRemove.id)}
-                    className="flex-1 py-3 px-6 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-2xl font-semibold hover:from-red-600 hover:to-red-700 hover:shadow-lg transition-all duration-300"
+                    className="flex-1 py-3 px-6 bg-linear-to-r from-red-500 to-red-600 text-white rounded-2xl font-semibold hover:from-red-600 hover:to-red-700 hover:shadow-lg transition-all duration-300"
                   >
                     Yes, Remove
                   </button>

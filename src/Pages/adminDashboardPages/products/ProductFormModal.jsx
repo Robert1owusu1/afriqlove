@@ -283,7 +283,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   value={formData.title}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
                   placeholder="e.g., Custom Printed T-Shirt"
                 />
               </div>
@@ -297,7 +297,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   value={formData.category}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
                 >
                   <option value="">Select category</option>
                   {categories.map(cat => (
@@ -315,7 +315,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   name="tag"
                   value={formData.tag}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
                   placeholder="e.g., Best Seller, New Arrival"
                 />
               </div>
@@ -332,7 +332,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   required
                   step="0.01"
                   min="0"
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
                   placeholder="0.00"
                 />
               </div>
@@ -348,7 +348,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   onChange={handleChange}
                   step="0.01"
                   min="0"
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
                   placeholder="0.00"
                 />
               </div>
@@ -363,7 +363,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   value={formData.productionTime}
                   onChange={handleChange}
                   min="0"
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
                   placeholder="3-5 days"
                 />
               </div>
@@ -385,7 +385,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   name="colors"
                   value={formData.colors}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
                   placeholder="Red, Blue, Green, Black, White"
                 />
               </div>
@@ -399,7 +399,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   name="sizes"
                   value={formData.sizes}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
                   placeholder="S, M, L, XL, XXL"
                 />
               </div>
@@ -413,7 +413,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   name="material"
                   value={formData.material}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
                   placeholder="e.g., 100% Cotton, Ceramic, Plastic"
                 />
               </div>
@@ -427,7 +427,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   name="printType"
                   value={formData.printType}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
                   placeholder="e.g., Screen Print, DTG, Embroidery, Sublimation"
                 />
               </div>
@@ -446,7 +446,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   name="isCustomizable"
                   checked={formData.isCustomizable}
                   onChange={handleChange}
-                  className="w-5 h-5 text-indigo-600 rounded focus:ring-2 focus:ring-indigo-600"
+                  className="w-5 h-5 text-indigo-600 rounded-sm focus:ring-2 focus:ring-indigo-600"
                 />
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                   Custom Design Available
@@ -459,7 +459,7 @@ const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
                   name="featured"
                   checked={formData.featured}
                   onChange={handleChange}
-                  className="w-5 h-5 text-indigo-600 rounded focus:ring-2 focus:ring-indigo-600"
+                  className="w-5 h-5 text-indigo-600 rounded-sm focus:ring-2 focus:ring-indigo-600"
                 />
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                   Featured Product

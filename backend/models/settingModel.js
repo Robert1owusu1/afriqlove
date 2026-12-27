@@ -38,7 +38,7 @@ class Setting {
 
       return settings;
     } catch (error) {
-      throw new Error('Error fetching settings: ' + error.message);
+      throw new Error('Error fetching settings: ' + error.message, { cause: error });
     } finally {
       connection.release();
     }
@@ -76,7 +76,7 @@ class Setting {
 
       return value;
     } catch (error) {
-      throw new Error('Error fetching setting: ' + error.message);
+      throw new Error('Error fetching setting: ' + error.message, { cause: error });
     } finally {
       connection.release();
     }
@@ -105,7 +105,7 @@ class Setting {
 
       return result.affectedRows > 0;
     } catch (error) {
-      throw new Error('Error updating setting: ' + error.message);
+      throw new Error('Error updating setting: ' + error.message, { cause: error });
     } finally {
       connection.release();
     }
@@ -143,7 +143,7 @@ class Setting {
       return true;
     } catch (error) {
       await connection.rollback();
-      throw new Error('Error updating settings: ' + error.message);
+      throw new Error('Error updating settings: ' + error.message, { cause: error });
     } finally {
       connection.release();
     }
@@ -160,7 +160,7 @@ class Setting {
 
       return result.affectedRows > 0;
     } catch (error) {
-      throw new Error('Error deleting setting: ' + error.message);
+      throw new Error('Error deleting setting: ' + error.message, { cause: error });
     } finally {
       connection.release();
     }

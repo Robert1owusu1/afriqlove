@@ -257,7 +257,7 @@ const CustomerProfile = () => {
 
   const renderDashboard = () => (
     <div className="space-y-6">
-      <div className="bg-gradient-to-r from-primary to-secondary rounded-xl p-6 text-white">
+      <div className="bg-linear-to-r from-primary to-secondary rounded-xl p-6 text-white">
         <div className="flex justify-between items-start">
           <div>
             <h2 className="text-2xl font-bold mb-2">Welcome back, {customerData.name}!</h2>
@@ -392,7 +392,7 @@ const CustomerProfile = () => {
               placeholder="Search orders..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-none focus:border-primary"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-hidden focus:border-primary"
             />
             <IoMdSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
           </div>
@@ -488,15 +488,15 @@ const CustomerProfile = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">First name *</label>
-                <input id="firstName" name="firstName" defaultValue={userInfo.firstName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" required />
+                <input id="firstName" name="firstName" defaultValue={userInfo.firstName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:border-primary" required />
               </div>
               <div>
                 <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Last name</label>
-                <input id="lastName" name="lastName" defaultValue={userInfo.lastName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" />
+                <input id="lastName" name="lastName" defaultValue={userInfo.lastName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:border-primary" />
               </div>
               <div>
                 <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Phone</label>
-                <input id="phone" name="phone" defaultValue={userInfo.phone || ''} maxLength={20} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary" />
+                <input id="phone" name="phone" defaultValue={userInfo.phone || ''} maxLength={20} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:border-primary" />
               </div>
             </div>
             
@@ -526,7 +526,7 @@ const CustomerProfile = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
-      <div className="bg-white dark:bg-gray-800 shadow-sm">
+      <div className="bg-white dark:bg-gray-800 shadow-xs">
         <div className="container mx-auto px-4 py-3">
           <nav className="text-sm">
             <span className="text-gray-600 dark:text-gray-400">Home</span>
@@ -540,7 +540,7 @@ const CustomerProfile = () => {
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="lg:w-1/4">
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden sticky top-24">
-              <div className="p-6 bg-gradient-to-r from-primary to-secondary text-white">
+              <div className="p-6 bg-linear-to-r from-primary to-secondary text-white">
                 <div className="flex items-center gap-4">
                   <ProfilePictureUpload userInfo={userInfo} avatar={customerData.avatar} />
                   <div>

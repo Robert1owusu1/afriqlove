@@ -312,7 +312,7 @@ export default function CheckoutPage() {
 
   const renderShippingStep = () => (
     <div className="space-y-6">
-      <div className="bg-white rounded-xl p-6 shadow-sm border">
+      <div className="bg-white rounded-xl p-6 shadow-xs border">
         <h3 className="text-xl font-semibold mb-6 flex items-center">
           <FaTruck className="mr-3 text-blue-600" /> Shipping Address
         </h3>
@@ -459,7 +459,7 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl p-6 shadow-sm border">
+      <div className="bg-white rounded-xl p-6 shadow-xs border">
         <h3 className="text-xl font-semibold mb-4 flex items-center">
           <FaMapMarkerAlt className="mr-3 text-green-600" /> Billing Address
         </h3>
@@ -474,7 +474,7 @@ export default function CheckoutPage() {
                   setBillingAddress({ ...shippingAddress });
                 }
               }}
-              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              className="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500"
             />
             <span className="ml-2 text-sm text-gray-700">Same as shipping address</span>
           </label>
@@ -544,7 +544,7 @@ export default function CheckoutPage() {
 
   const renderPaymentStep = () => (
     <div className="space-y-6">
-      <div className="bg-white rounded-xl p-6 shadow-sm border">
+      <div className="bg-white rounded-xl p-6 shadow-xs border">
         <h3 className="text-xl font-semibold mb-6 flex items-center">
           <FaShieldAlt className="mr-3 text-purple-600" /> Payment Method
         </h3>
@@ -634,7 +634,7 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-4 border border-green-200">
+      <div className="bg-linear-to-r from-green-50 to-emerald-50 rounded-xl p-4 border border-green-200">
         <div className="flex items-center gap-2">
           <FaLock className="w-5 h-5 text-green-600" />
           <p className="text-sm text-green-800">
@@ -647,7 +647,7 @@ export default function CheckoutPage() {
 
   const renderReviewStep = () => (
     <div className="space-y-6">
-      <div className="bg-white rounded-xl p-6 shadow-sm border">
+      <div className="bg-white rounded-xl p-6 shadow-xs border">
         <h3 className="text-xl font-semibold mb-4">Review Your Order</h3>
         <div className="space-y-4">
           <div>
@@ -729,7 +729,7 @@ export default function CheckoutPage() {
   // Show loading if processing payment
   if (isProcessing) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
+      <div className="min-h-screen bg-linear-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
         <div className="text-center bg-white p-8 rounded-2xl shadow-xl">
           <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <h3 className="text-xl font-semibold text-gray-900 mb-2">Processing Your Payment</h3>
@@ -745,7 +745,7 @@ export default function CheckoutPage() {
 
   if (cartItems.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
+      <div className="min-h-screen bg-linear-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-600">Loading...</p>
@@ -755,7 +755,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 p-4">
+    <div className="min-h-screen bg-linear-to-br from-slate-50 via-blue-50 to-indigo-100 p-4">
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center gap-4 mb-8">
           <button 
@@ -824,7 +824,7 @@ export default function CheckoutPage() {
                 <button
                   onClick={handleContinue}
                   disabled={isProcessing}
-                  className="px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-medium hover:from-blue-700 hover:to-purple-700 transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-8 py-3 bg-linear-to-r from-blue-600 to-purple-600 text-white rounded-lg font-medium hover:from-blue-700 hover:to-purple-700 transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Continue
                 </button>
@@ -887,7 +887,7 @@ export default function CheckoutPage() {
               <div className="mt-6 pt-6 border-t">
                 <p className="text-sm text-gray-600 mb-3 text-center">Powered by</p>
                 <div className="flex items-center justify-center">
-                  <div className="px-6 py-3 bg-gradient-to-r from-blue-600 to-cyan-500 rounded-lg">
+                  <div className="px-6 py-3 bg-linear-to-r from-blue-600 to-cyan-500 rounded-lg">
                     <span className="text-white text-lg font-bold">PAYSTACK</span>
                   </div>
                 </div>
@@ -895,7 +895,7 @@ export default function CheckoutPage() {
 
               <div className="mt-6 p-4 bg-gray-50 rounded-lg">
                 <div className="flex items-start space-x-3">
-                  <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
                     <FaUser className="w-4 h-4 text-blue-600" />
                   </div>
                   <div>

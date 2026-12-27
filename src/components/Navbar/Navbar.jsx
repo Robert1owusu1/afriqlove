@@ -58,7 +58,7 @@ const DarkMode = () => {
     <div className="relative">
       <button
         onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-        className="w-12 h-6 rounded-full p-1 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+        className="w-12 h-6 rounded-full p-1 transition-colors duration-300 focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-gray-800"
         style={{ backgroundColor: theme === "dark" ? "#374151" : "#e5e7eb" }}
         aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
       >
@@ -242,7 +242,7 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className={`shadow-md bg-white dark:bg-gray-900 dark:text-white duration-200 sticky top-0 z-50 backdrop-blur-md ${navVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-0'} transition-all ease-in-out`}>
+      <nav className={`shadow-md bg-white dark:bg-gray-900 dark:text-white duration-200 sticky top-0 z-50 backdrop-blur-md ${navVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-0'} transition-all ease-in-out`}>
         
         {/* 🎨 Top Bar */}
         <div className='bg-primary/40 py-2'>
@@ -251,7 +251,7 @@ const Navbar = () => {
             {/* Logo */}
             <div>
               <a href="/" className='font-bold text-2xl sm:text-3xl flex gap-2 items-center'>
-                <div className="w-10 h-10 bg-primary rounded"></div>
+                <div className="w-10 h-10 bg-primary rounded-sm"></div>
                 <span>Branding House</span>
               </a>
             </div>
@@ -275,7 +275,7 @@ const Navbar = () => {
                       if (searchQuery.trim()) setShowSearchResults(true);
                     }}
                     maxLength={100}
-                    className={`w-[200px] sm:w-[200px] transition-all duration-300 rounded-full border border-gray-300 dark:bg-gray-800 px-4 py-2 pr-20 focus:outline-none focus:border-2 focus:border-primary ${isSearchFocused || searchQuery ? 'sm:w-[300px]' : ''}`}
+                    className={`w-[200px] sm:w-[200px] transition-all duration-300 rounded-full border border-gray-300 dark:bg-gray-800 px-4 py-2 pr-20 focus:outline-hidden focus:border-2 focus:border-primary ${isSearchFocused || searchQuery ? 'sm:w-[300px]' : ''}`}
                   />
                   
                   {searchQuery && (
@@ -375,12 +375,12 @@ const Navbar = () => {
               {/* 🛒 Cart Button */}
               <button
                 onClick={() => setIsCartOpen(true)}
-                className='bg-gradient-to-r from-primary to-secondary transition-all duration-200 text-white py-1 px-4 rounded-full flex items-center gap-3 group'
+                className='bg-linear-to-r from-primary to-secondary transition-all duration-200 text-white py-1 px-4 rounded-full flex items-center gap-3 group'
                 aria-label={`Cart with ${cartCount} items`}
               >
                 <span className='group-hover:block hidden transition-all duration-200'>Order</span>
                 <div className="relative">
-                  <FaCartShopping className='text-xl text-white drop-shadow-sm cursor-pointer' />
+                  <FaCartShopping className='text-xl text-white drop-shadow-xs cursor-pointer' />
                   {cartCount > 0 && (
                     <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full font-semibold">
                       {cartCount > 99 ? '99+' : cartCount}
@@ -406,7 +406,7 @@ const Navbar = () => {
                     <FaCaretDown className="transition-all duration-200 group-hover:rotate-180" />
                   </div>
             
-                  <div className="absolute z-[9999] hidden group-hover:block w-[220px] right-0 rounded-lg bg-white dark:bg-gray-800 shadow-xl border dark:border-gray-700 mt-2">
+                  <div className="absolute z-9999 hidden group-hover:block w-[220px] right-0 rounded-lg bg-white dark:bg-gray-800 shadow-xl border dark:border-gray-700 mt-2">
                     <div className="px-4 py-3 border-b dark:border-gray-700">
                       <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
                         {getUserFullName()}
@@ -466,7 +466,7 @@ const Navbar = () => {
 
               {/* 📱 Mobile Menu Button */}
               <button 
-                className="sm:hidden block text-3xl focus:outline-none" 
+                className="sm:hidden block text-3xl focus:outline-hidden" 
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 aria-label="Toggle mobile menu"
               >
@@ -494,7 +494,7 @@ const Navbar = () => {
                 Trending
                 <span><FaCaretDown className='transition-all duration-200 group-hover:rotate-180'/></span>
               </a>
-              <div className='absolute z-[9999] hidden group-hover:block w-[180px] rounded-md bg-white dark:bg-gray-800 p-2 text-black dark:text-white shadow-xl border dark:border-gray-700'>
+              <div className='absolute z-9999 hidden group-hover:block w-[180px] rounded-md bg-white dark:bg-gray-800 p-2 text-black dark:text-white shadow-xl border dark:border-gray-700'>
                 <ul>
                   {DropdownLinks.map((data) => (
                     <li key={data.id}>

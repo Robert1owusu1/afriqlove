@@ -231,13 +231,13 @@ const AllProducts = ({ handleOrderPopup }) => {
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 group relative overflow-hidden">
         <div className="absolute top-3 left-3 z-10">
           {product.tag && (
-            <span className="bg-gradient-to-r from-primary to-secondary text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">
+            <span className="bg-linear-to-r from-primary to-secondary text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">
               {product.tag}
             </span>
           )}
         </div>
 
-        <button className="absolute top-3 right-3 z-10 p-2 bg-white/20 backdrop-blur-sm rounded-full hover:bg-white/30 transition-all duration-300 opacity-0 group-hover:opacity-100">
+        <button className="absolute top-3 right-3 z-10 p-2 bg-white/20 backdrop-blur-xs rounded-full hover:bg-white/30 transition-all duration-300 opacity-0 group-hover:opacity-100">
           <FaHeart className="text-red-500 hover:text-red-600" />
         </button>
 
@@ -250,7 +250,7 @@ const AllProducts = ({ handleOrderPopup }) => {
               e.target.src = '/placeholder-image.jpg';
             }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
           
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-4 group-hover:translate-y-0">
             <div className="flex gap-2">
@@ -323,7 +323,7 @@ const AllProducts = ({ handleOrderPopup }) => {
 
           <button
             onClick={() => addToCartHandler(product)}
-            className="w-full bg-gradient-to-r from-primary to-secondary text-white py-2 px-4 rounded-lg hover:from-primary/90 hover:to-secondary/90 transition-all duration-300 transform hover:scale-105 font-medium"
+            className="w-full bg-linear-to-r from-primary to-secondary text-white py-2 px-4 rounded-lg hover:from-primary/90 hover:to-secondary/90 transition-all duration-300 transform hover:scale-105 font-medium"
           >
             Add to Cart
           </button>
@@ -418,7 +418,7 @@ const AllProducts = ({ handleOrderPopup }) => {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="appearance-none bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 pr-8 rounded-lg border border-gray-200 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="appearance-none bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 pr-8 rounded-lg border border-gray-200 dark:border-gray-600 focus:outline-hidden focus:ring-2 focus:ring-primary"
                 >
                   <option value="featured">Featured</option>
                   <option value="newest">Newest</option>
@@ -464,7 +464,7 @@ const AllProducts = ({ handleOrderPopup }) => {
                     }
                   }}
                   placeholder="Search products by name, category, or material..."
-                  className="w-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 pr-10 rounded-lg border border-gray-200 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 pr-10 rounded-lg border border-gray-200 dark:border-gray-600 focus:outline-hidden focus:ring-2 focus:ring-primary"
                 />
                 {searchQuery && (
                   <button
@@ -487,7 +487,7 @@ const AllProducts = ({ handleOrderPopup }) => {
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="w-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 focus:outline-hidden focus:ring-2 focus:ring-primary"
                 >
                   {categories.map(category => (
                     <option key={category} value={category}>{category}</option>
@@ -501,7 +501,7 @@ const AllProducts = ({ handleOrderPopup }) => {
                   <select
                     value={selectedPrintType}
                     onChange={(e) => setSelectedPrintType(e.target.value)}
-                    className="w-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 focus:outline-hidden focus:ring-2 focus:ring-primary"
                   >
                     {printTypes.map(type => (
                       <option key={type} value={type}>{type}</option>
@@ -516,7 +516,7 @@ const AllProducts = ({ handleOrderPopup }) => {
                   <select
                     value={selectedMaterial}
                     onChange={(e) => setSelectedMaterial(e.target.value)}
-                    className="w-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 focus:outline-hidden focus:ring-2 focus:ring-primary"
                   >
                     {materials.map(material => (
                       <option key={material} value={material}>{material}</option>
@@ -641,7 +641,7 @@ const AllProducts = ({ handleOrderPopup }) => {
         )}
 
         <div className="fixed bottom-2 right-6 z-50">
-          <button className="bg-gradient-to-r from-primary to-secondary text-white p-4 rounded-full shadow-2xl hover:shadow-3xl transition-all duration-300 transform hover:scale-110 group">
+          <button className="bg-linear-to-r from-primary to-secondary text-white p-4 rounded-full shadow-2xl hover:shadow-3xl transition-all duration-300 transform hover:scale-110 group">
             <FaPlus className="text-xl group-hover:rotate-180 transition-transform duration-300" />
           </button>
         </div>

@@ -13,7 +13,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
 
   return (
     <div
-      className={`fixed top-0 right-0 h-[calc(100%-20px)]  w-80 bg-white dark:bg-gray-900/100 shadow-lg z-50 transform transition-transform duration-300 ${
+      className={`fixed top-0 right-0 h-[calc(100%-20px)]  w-80 bg-white dark:bg-gray-900 shadow-lg z-50 transform transition-transform duration-300 ${
         isOpen ? "translate-x-0" : "translate-x-full" 
       }`}
     >
@@ -40,7 +40,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
                 <img
                   src={item.img}
                   alt={item.title}
-                  className="w-16 h-16 object-cover rounded"
+                  className="w-16 h-16 object-cover rounded-sm"
                 />
                 <div>
                   <h4 className="font-semibold">{item.title}</h4>
@@ -50,7 +50,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
                       onClick={() =>
                         updateItemQuantity(item.id, Math.max(1, item.quantity - 1))
                       }
-                      className="px-2 bg-gray-200 dark:bg-primary rounded"
+                      className="px-2 bg-gray-200 dark:bg-primary rounded-sm"
                     >
                       −
                     </button>
@@ -59,7 +59,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
                       onClick={() =>
                         updateItemQuantity(item.id, item.quantity + 1)
                       }
-                      className="px-2 bg-gray-200 dark:bg-primary rounded"
+                      className="px-2 bg-gray-200 dark:bg-primary rounded-sm"
                     >
                       +
                     </button>
@@ -89,7 +89,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
           </div>
           <Link to="/cartpage">
           <button
-            className="mt-4 w-full bg-black text-white py-2 rounded hover:bg-opacity-90 transition"
+            className="mt-4 w-full bg-black text-white py-2 rounded-sm hover:bg-opacity-90 transition"
           >
             Proceed to Checkout
           </button>

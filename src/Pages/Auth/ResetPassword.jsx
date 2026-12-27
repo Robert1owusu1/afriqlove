@@ -31,7 +31,7 @@ function PasswordInput({ children, placeholder, value, onChange, error, disabled
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           disabled={disabled}
-          className="bg-transparent outline-none text-white placeholder:text-white/50 w-full disabled:opacity-50"
+          className="bg-transparent outline-hidden text-white placeholder:text-white/50 w-full disabled:opacity-50"
         />
         <button
           type="button"
@@ -162,7 +162,7 @@ const ResetPassword = () => {
 
   if (isValidating) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-800">
+      <div className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-900 via-purple-900 to-slate-800">
         <div className="text-center">
           <BiLoaderAlt className="w-12 h-12 animate-spin text-amber-400 mx-auto mb-4" />
           <p className="text-white/70">Validating reset link...</p>
@@ -173,7 +173,7 @@ const ResetPassword = () => {
 
   if (!isTokenValid) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-800 px-4">
+      <div className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-900 via-purple-900 to-slate-800 px-4">
         <div className="text-center">
           <div className="p-4 bg-red-500/20 rounded-full inline-block mb-4">
             <span className="text-red-400 text-5xl">⚠️</span>
@@ -182,7 +182,7 @@ const ResetPassword = () => {
           <p className="text-white/70 mb-6">This password reset link is invalid or has expired.</p>
           <Link
             to="/forgot-password"
-            className="inline-block bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold py-3 px-6 rounded-xl hover:from-amber-600 hover:to-orange-600 transition-all"
+            className="inline-block bg-linear-to-r from-amber-500 to-orange-500 text-white font-semibold py-3 px-6 rounded-xl hover:from-amber-600 hover:to-orange-600 transition-all"
           >
             Request New Link
           </Link>
@@ -192,9 +192,9 @@ const ResetPassword = () => {
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-800 bg-[length:400%_400%] animate-gradient-cycle px-4">
+    <div className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-900 via-purple-900 to-slate-800 bg-size-[400%_400%] animate-gradient-cycle px-4">
       <div className="w-full max-w-md">
-        <div className="bg-gradient-to-br from-slate-800/90 to-slate-700/90 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/10 p-8">
+        <div className="bg-linear-to-br from-slate-800/90 to-slate-700/90 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/10 p-8">
           
           {/* Logo */}
           <div className="flex justify-center gap-x-2 items-center mb-8">
@@ -270,7 +270,7 @@ const ResetPassword = () => {
                 <button
                   onClick={handleSubmit}
                   disabled={isLoading}
-                  className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
+                  className="w-full bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
                 >
                   {isLoading ? (
                     <>
@@ -305,7 +305,7 @@ const ResetPassword = () => {
 
                 <Link
                   to="/login"
-                  className="inline-block bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold py-3 px-6 rounded-xl hover:from-amber-600 hover:to-orange-600 transition-all"
+                  className="inline-block bg-linear-to-r from-amber-500 to-orange-500 text-white font-semibold py-3 px-6 rounded-xl hover:from-amber-600 hover:to-orange-600 transition-all"
                 >
                   Go to Login
                 </Link>

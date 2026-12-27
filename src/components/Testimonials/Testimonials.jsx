@@ -1,5 +1,5 @@
 import React from "react";
-import Slider from "react-slick";
+import Slider from "../Slider";
 import Imag1 from "../../assets/women/women.png"
 import Imag2 from "../../assets/women/women2.jpg"
 import Imag3 from "../../assets/women/women3.jpg"

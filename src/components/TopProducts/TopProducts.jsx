@@ -81,7 +81,7 @@ const TopProducts = ({ handleOrderPopup }) => {
   // Loading State
   if (loading) {
     return (
-      <div className="py-16 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
+      <div className="py-16 bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary"></div>
@@ -95,7 +95,7 @@ const TopProducts = ({ handleOrderPopup }) => {
   // Error State
   if (error) {
     return (
-      <div className="py-16 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
+      <div className="py-16 bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center bg-red-50 dark:bg-red-900/20 rounded-2xl p-8">
             <div className="text-red-500 dark:text-red-400 text-5xl mb-4">⚠️</div>
@@ -118,7 +118,7 @@ const TopProducts = ({ handleOrderPopup }) => {
   // Empty State
   if (!ProductsData || ProductsData.length === 0) {
     return (
-      <div className="py-16 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
+      <div className="py-16 bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <div className="text-6xl mb-4">📦</div>
@@ -135,7 +135,7 @@ const TopProducts = ({ handleOrderPopup }) => {
   }
 
   return (
-    <div className="py-16 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
+    <div className="py-16 bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Enhanced Header */}
         <div className="text-center mb-16">
@@ -168,7 +168,7 @@ const TopProducts = ({ handleOrderPopup }) => {
                 {/* Product Tags */}
                 <div className="absolute top-4 left-4 z-20">
                   {product.tag && (
-                    <span className="bg-gradient-to-r from-primary to-secondary text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">
+                    <span className="bg-linear-to-r from-primary to-secondary text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">
                       {product.tag}
                     </span>
                   )}
@@ -180,7 +180,7 @@ const TopProducts = ({ handleOrderPopup }) => {
                 </div>
 
                 {/* Favorite Button */}
-                <button className="absolute top-4 right-4 z-20 p-2 bg-white/20 backdrop-blur-sm rounded-full hover:bg-white/30 transition-all duration-300 opacity-0 group-hover:opacity-100">
+                <button className="absolute top-4 right-4 z-20 p-2 bg-white/20 backdrop-blur-xs rounded-full hover:bg-white/30 transition-all duration-300 opacity-0 group-hover:opacity-100">
                   <FaHeart className="text-red-500 hover:text-red-600" />
                 </button>
 
@@ -194,7 +194,7 @@ const TopProducts = ({ handleOrderPopup }) => {
                       e.target.src = '/placeholder-image.jpg';
                     }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  <div className="absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   
                   {/* Quick Action Buttons */}
                   <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-4 group-hover:translate-y-0">
@@ -212,7 +212,7 @@ const TopProducts = ({ handleOrderPopup }) => {
                   </div>
 
                   {/* Floating Rating */}
-                  <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1 shadow-lg">
+                  <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-xs rounded-full px-3 py-1 shadow-lg">
                     <div className="flex items-center gap-1">
                       <FaStar className="text-yellow-400 text-sm" />
                       <span className="text-sm font-bold text-gray-800">{product.rating || 0}</span>
@@ -251,11 +251,11 @@ const TopProducts = ({ handleOrderPopup }) => {
                   {/* Product Features */}
                   <div className="grid grid-cols-2 gap-3 mb-4">
                     <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-                      <FaTshirt className="text-primary flex-shrink-0" />
+                      <FaTshirt className="text-primary shrink-0" />
                       <span className="truncate">{product.fabric_type || product.fabricType || product.material || 'Cotton'}</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-                      <FaClock className="text-primary flex-shrink-0" />
+                      <FaClock className="text-primary shrink-0" />
                       <span>{product.production_time || product.productionTime || '3-5'} days</span>
                     </div>
                   </div>
@@ -270,7 +270,7 @@ const TopProducts = ({ handleOrderPopup }) => {
                         {productColors.slice(0, 5).map((color, colorIndex) => (
                           <div
                             key={colorIndex}
-                            className="w-6 h-6 rounded-full border-3 border-gray-200 dark:border-gray-600 shadow-sm hover:scale-110 transition-transform duration-200 cursor-pointer"
+                            className="w-6 h-6 rounded-full border-3 border-gray-200 dark:border-gray-600 shadow-xs hover:scale-110 transition-transform duration-200 cursor-pointer"
                             style={{ backgroundColor: color.toLowerCase() }}
                             title={color}
                           />
@@ -310,7 +310,7 @@ const TopProducts = ({ handleOrderPopup }) => {
 
                   {/* Enhanced Add to Cart Button */}
                   <button
-                    className="w-full bg-gradient-to-r from-primary to-secondary text-white py-3 px-6 rounded-xl hover:from-primary/90 hover:to-secondary/90 transition-all duration-300 transform hover:scale-105 font-semibold shadow-lg hover:shadow-xl flex items-center justify-center gap-2 group/button"
+                    className="w-full bg-linear-to-r from-primary to-secondary text-white py-3 px-6 rounded-xl hover:from-primary/90 hover:to-secondary/90 transition-all duration-300 transform hover:scale-105 font-semibold shadow-lg hover:shadow-xl flex items-center justify-center gap-2 group/button"
                     onClick={() => handleAddToCart(product)}
                   >
                     <FaShoppingCart className="group-hover/button:scale-110 transition-transform duration-200" />
@@ -319,7 +319,7 @@ const TopProducts = ({ handleOrderPopup }) => {
                 </div>
 
                 {/* Bottom Gradient Border */}
-                <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-secondary to-primary transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500"></div>
+                <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-primary via-secondary to-primary transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500"></div>
               </div>
             );
           })}
@@ -328,7 +328,7 @@ const TopProducts = ({ handleOrderPopup }) => {
         {/* Enhanced Call to Action */}
         <Link to="/products">
           <div className="text-center mt-16" data-aos="fade-up">
-            <div className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-full font-semibold shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 cursor-pointer">
+            <div className="inline-flex items-center gap-2 px-6 py-3 bg-linear-to-r from-primary to-secondary text-white rounded-full font-semibold shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 cursor-pointer">
               <FaTags />
               View All Products
             </div>

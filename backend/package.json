@@ -32,11 +32,14 @@
     "multer": "^2.0.2",
     "mysql2": "^3.15.0",
     "node-cache": "^5.1.2",
-    "nodemailer": "^11.1.0",
+    "nodemailer": "^11.4.1",
     "passport": "^0.7.0",
     "passport-facebook": "^3.0.0",
     "passport-google-oauth20": "^2.0.0",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=24 <27"
   }
 }
