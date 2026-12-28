@@ -1,9 +1,9 @@
-import { USERS_URL } from "../constant";
+import { AUTH_URL, USERS_URL } from "../constant";
 import { apiSlice } from "./apslice";
 
 export const usersApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
-    // 🔹 Login
+    // Login
     login: builder.mutation({
       query: (data) => ({
         url: `${USERS_URL}/auth`,
@@ -13,7 +13,21 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
-    // 🔹 Register
+    // Which social logins the shop has switched on: { google, facebook }
+    getProviders: builder.query({ query: () => `${AUTH_URL}/providers` }),
+
+    forgotPassword: builder.mutation({
+      query: (email) => ({ url: `${USERS_URL}/forgot-password`, method: "POST", body: { email } }),
+    }),
+    checkResetLink: builder.query({
+      query: (token) => `${USERS_URL}/reset-password/${encodeURIComponent(token)}`,
+      keepUnusedDataFor: 0,
+    }),
+    resetPassword: builder.mutation({
+      query: ({ token, ...body }) => ({ url: `${USERS_URL}/reset-password/${encodeURIComponent(token)}`, method: "POST", body }),
+    }),
+
+    // Register
     register: builder.mutation({
       query: (data) => ({
         url: `${USERS_URL}`,
@@ -23,7 +37,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
-    // 🔹 Logout
+    // Logout
     logout: builder.mutation({
       query: () => ({
         url: `${USERS_URL}/logout`,
@@ -32,7 +46,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
-    // ⭐ NEW: Verify Email
+    // Verify Email
     verifyEmail: builder.mutation({
       query: (data) => ({
         url: `${USERS_URL}/verify-email`,
@@ -42,7 +56,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
-    // ⭐ NEW: Resend OTP
+    // Resend OTP
     resendOTP: builder.mutation({
       query: () => ({
         url: `${USERS_URL}/resend-otp`,
@@ -50,7 +64,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       }),
     }),
 
-    // ⭐ NEW: Get Verification Status
+    // Get Verification Status
     getVerificationStatus: builder.query({
       query: () => ({
         url: `${USERS_URL}/verification-status`,
@@ -59,7 +73,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       providesTags: ["User"],
     }),
 
-    // ✅ Get user profile (authenticated user)
+    // Get user profile (authenticated user)
     getProfile: builder.query({
       query: () => ({
         url: `${USERS_URL}/profile`,
@@ -69,7 +83,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       keepUnusedDataFor: 5,
     }),
 
-    // ✅ Update user profile (authenticated user)
+    // Update user profile (authenticated user)
     updateProfile: builder.mutation({
       query: (data) => ({
         url: `${USERS_URL}/profile`,
@@ -87,17 +101,17 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       query: (data) => ({ url: `${USERS_URL}/email`, method: "PUT", body: data }),
     }),
 
-    // ✅ Get all users (admin only)
+    // Get all users (admin only)
     getUsers: builder.query({
       query: () => ({
-        url: USERS_URL,
+        url: `${USERS_URL}?limit=500`,
         method: "GET",
       }),
       providesTags: ["User"],
       keepUnusedDataFor: 5,
     }),
 
-    // ✅ Delete user (admin only)
+    // Delete user (admin only)
     deleteUser: builder.mutation({
       query: (userId) => ({
         url: `${USERS_URL}/${userId}`,
@@ -106,7 +120,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
-    // ✅ Get user by ID (admin only)
+    // Get user by ID (admin only)
     getUserById: builder.query({
       query: (userId) => ({
         url: `${USERS_URL}/${userId}`,
@@ -115,7 +129,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       providesTags: (result, error, userId) => [{ type: "User", id: userId }],
     }),
 
-    // ✅ Update user by ID (admin only)
+    // Update user by ID (admin only)
     updateUser: builder.mutation({
       query: ({ userId, ...data }) => ({
         url: `${USERS_URL}/${userId}`,
@@ -132,11 +146,15 @@ export const usersApiSlice = apiSlice.injectEndpoints({
 
 export const {
   useLoginMutation,
+  useGetProvidersQuery,
+  useForgotPasswordMutation,
+  useCheckResetLinkQuery,
+  useResetPasswordMutation,
   useRegisterMutation,
   useLogoutMutation,
-  useVerifyEmailMutation,        // ⭐ NEW
-  useResendOTPMutation,          // ⭐ NEW
-  useGetVerificationStatusQuery, // ⭐ NEW
+  useVerifyEmailMutation,
+  useResendOTPMutation,
+  useGetVerificationStatusQuery,
   useGetProfileQuery,
   useLazyGetProfileQuery,
   useChangePasswordMutation,
