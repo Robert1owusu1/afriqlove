@@ -7,10 +7,32 @@ import { paystack } from './paystack.js';
 
 const CHANNELS = { card: ['card'], momo: ['mobile_money'] };
 
-export const startPayment = async ({ order, email }) => {
+// Paystack's words for a payment the customer may still approve, for example on their phone.
+const IN_PROGRESS = ['ongoing', 'pending', 'processing', 'queued'];
+const WAIT_MINUTES = 15;
+
+// Mobile Money can be approved after the payment window is closed. Earlier attempts are checked
+// with Paystack before a new one starts, so nobody is charged twice for one order.
+const checkEarlierPayments = async (orderId) => {
+  const [earlier] = await pool.execute(
+    `SELECT reference, created_at > DATE_SUB(NOW(), INTERVAL ${WAIT_MINUTES} MINUTE) AS recent FROM payments
+     WHERE orderId = ? AND status = 'pending' AND accessCode IS NOT NULL ORDER BY created_at DESC LIMIT 5`, [orderId]);
+  const results = await Promise.all(earlier.map(async ({ reference, recent }) => ({ recent, ...await settlePayment(reference) })));
+  if (results.some(({ status }) => status === 'success' || status === 'duplicate')) throw new HttpError(409, 'This order is already paid');
+  if (results.some(({ inProgress, recent }) => inProgress && recent)) {
+    throw new HttpError(409, `Your last payment is still waiting for approval. Approve it on your phone, or try again in ${WAIT_MINUTES} minutes.`);
+  }
+};
+
+export const startPayment = async ({ order, email, paymentMethod = order.paymentMethod }) => {
   if (order.paymentStatus === 'paid') throw new HttpError(409, 'This order is already paid');
   if (order.orderStatus === 'cancelled') throw new HttpError(409, 'This order was cancelled');
   if (!order.totalPesewas) throw new HttpError(409, 'This order cannot be paid online. Please place it again.');
+
+  await checkEarlierPayments(order.id);
+  if (paymentMethod !== order.paymentMethod) {
+    await pool.execute("UPDATE orders SET paymentMethod = ? WHERE id = ? AND paymentStatus <> 'paid'", [paymentMethod, order.id]);
+  }
 
   const reference = `AKP-${order.id}-${crypto.randomBytes(12).toString('hex')}`;
   // Saved before Paystack is called, so a payment can never exist that we do not know about.
@@ -18,7 +40,7 @@ export const startPayment = async ({ order, email }) => {
     [reference, order.id, order.totalPesewas, 'GHS']);
   const started = await paystack.initialize({
     email, amountPesewas: order.totalPesewas, reference, orderId: order.id,
-    channels: CHANNELS[order.paymentMethod] ?? ['card', 'mobile_money'],
+    channels: CHANNELS[paymentMethod] ?? ['card', 'mobile_money'],
   });
   await pool.execute('UPDATE payments SET accessCode = ? WHERE reference = ?', [started.access_code, reference]);
   return { reference, accessCode: started.access_code };
@@ -53,7 +75,7 @@ export const settlePayment = async (reference) => {
     };
 
     if (result.status === 'failed') return finish('failed');
-    if (result.status !== 'success') return { status: 'pending', orderId: order.id };
+    if (result.status !== 'success') return { status: 'pending', orderId: order.id, inProgress: IN_PROGRESS.includes(result.status) };
     if (result.reference !== reference || result.amount !== payment.amountPesewas || result.currency !== payment.currency) {
       return finish('mismatch', 'payment.mismatch');
     }

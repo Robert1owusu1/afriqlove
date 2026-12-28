@@ -7,7 +7,7 @@ import ProductImage from '../../components/ui/ProductImage';
 import { EmptyState, ErrorState, Loading } from '../../components/ui/States';
 import Status from '../../components/ui/Status';
 import { errorMessage } from '../../errorMessage';
-import usePayment from '../../hooks/usePayment';
+import usePayment, { NOT_RECEIVED } from '../../hooks/usePayment';
 import { cedis } from '../../money';
 import { showDate } from '../../orderStatus';
 import { useGetMyOrdersQuery } from '../../slices/ordersApiSlice';
@@ -21,7 +21,7 @@ const Order = ({ order, pay, paying }) => {
     if (error) toast.error(error);
     else if (result === 'paid') toast.success('Your payment was received. Thank you.');
     else if (result === 'checking') toast.info('We are checking your payment. Please do not pay again yet.');
-    else toast.info('Nothing was paid.');
+    else toast.info(NOT_RECEIVED);
   };
   return (
     <li className="panel p-4 sm:p-5">

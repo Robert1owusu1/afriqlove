@@ -4,7 +4,7 @@ import { apiSlice } from './apslice';
 export const paymentsApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     initializePayment: builder.mutation({
-      query: (orderId) => ({ url: `${PAYMENTS_URL}/initialize`, method: 'POST', body: { orderId } }),
+      query: (body) => ({ url: `${PAYMENTS_URL}/initialize`, method: 'POST', body }),
     }),
     verifyPayment: builder.mutation({
       query: (reference) => ({ url: `${PAYMENTS_URL}/verify`, method: 'POST', body: { reference } }),

@@ -139,6 +139,31 @@ test('a second payment for a paid order is recorded for refund', async () => {
   assert.deepEqual(rows.map((row) => row.status), ['success', 'duplicate']);
 });
 
+test('a payment approved after the window was closed is found before another one starts', async () => {
+  const order = await placeOrder();
+  const reference = await pay(order);
+  paystackSays(reference, { status: 'pending' });
+  const start = () => alice.api.post('/api/payments/initialize', { orderId: order.id });
+  const waiting = await start();
+  assert.equal(waiting.status, 409);
+  assert.match(waiting.json.message, /still waiting/);
+  await app.pool.query('UPDATE payments SET created_at = DATE_SUB(NOW(), INTERVAL 1 HOUR) WHERE reference = ?', [reference]);
+  assert.equal((await start()).status, 200); // an old attempt does not block the order for ever
+  paystackSays(reference);
+  assert.equal((await start()).status, 409);
+  assert.equal(await statusOf(order), 'paid/processing');
+});
+
+test('an order can be paid another way without placing it again', async () => {
+  const order = await placeOrder();
+  assert.equal((await alice.api.post('/api/payments/initialize', { orderId: order.id, paymentMethod: 'momo' })).status, 200);
+  assert.deepEqual(app.paystack.initialize.mock.calls.at(-1).arguments[0].channels, ['mobile_money']);
+  const [[row]] = await app.pool.query('SELECT paymentMethod FROM orders WHERE id = ?', [order.id]);
+  assert.equal(row.paymentMethod, 'momo');
+  assert.equal((await alice.api.post('/api/payments/initialize', { orderId: order.id, paymentMethod: 'free' })).status, 400);
+  assert.equal((await bob.api.post('/api/payments/initialize', { orderId: order.id, paymentMethod: 'momo' })).status, 404);
+});
+
 test('unknown references are ignored and Paystack failures are retried', async () => {
   assert.equal((await webhook({ event: 'charge.success', data: { reference: 'someone-elses' } })).status, 200);
   const order = await placeOrder();

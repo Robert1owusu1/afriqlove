@@ -2,38 +2,48 @@ import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { errorMessage } from '../errorMessage';
 import { apiSlice } from '../slices/apslice';
+import { useLazyGetOrderByIdQuery } from '../slices/ordersApiSlice';
 import { useInitializePaymentMutation, useVerifyPaymentMutation } from '../slices/paymentsApiSlice';
+
+export const NOT_RECEIVED = 'We have not received a payment. If you approved one on your phone, wait a moment and look at your orders before you pay again.';
 
 // Opens the Paystack window for an order that already exists.
 // The server decides the amount and confirms the payment. This page never marks anything as paid.
-// Gives back { result: 'paid' | 'checking' | 'cancelled' } or { error }.
+// Gives back { result: 'paid' | 'checking' | 'closed' } or { error, cancelled }.
 export default function usePayment() {
   const [paying, setPaying] = useState(false);
   const [initializePayment] = useInitializePaymentMutation();
   const [verifyPayment] = useVerifyPaymentMutation();
+  const [getOrder] = useLazyGetOrderByIdQuery();
   const dispatch = useDispatch();
 
-  const pay = async (orderId) => {
+  const pay = async (orderId, paymentMethod) => {
     setPaying(true);
     try {
-      const { accessCode, reference } = await initializePayment(orderId).unwrap();
+      const { accessCode, reference } = await initializePayment({ orderId, paymentMethod }).unwrap();
       const { default: PaystackPop } = await import('@paystack/inline-js');
       const closed = await new Promise((resolve, reject) => {
         new PaystackPop().resumeTransaction(accessCode, {
           onSuccess: () => resolve('done'),
-          onCancel: () => resolve('cancelled'),
+          onCancel: () => resolve('closed'),
           onError: () => reject(new Error('Paystack')),
         });
       });
-      if (closed === 'cancelled') return { result: 'cancelled' };
+      // Checked even when the window was closed: Mobile Money can be approved on the phone afterwards.
       try {
         const { paid } = await verifyPayment(reference).unwrap();
-        return { result: paid ? 'paid' : 'checking' };
+        return { result: paid ? 'paid' : closed === 'closed' ? 'closed' : 'checking' };
       } catch {
         // Paystack also tells the server directly, so the customer must not be asked to pay again.
         return { result: 'checking' };
       }
     } catch (error) {
+      // The server refuses an order that was paid in the meantime. That is good news, not an error.
+      if (error?.status === 409) {
+        const { data: order } = await getOrder(orderId);
+        if (order?.paymentStatus === 'paid') return { result: 'paid' };
+        if (order?.orderStatus === 'cancelled') return { error: 'This order was cancelled. Please try again to place a new one.', cancelled: true };
+      }
       return { error: errorMessage(error, 'The payment window did not open. Please try again.') };
     } finally {
       setPaying(false);

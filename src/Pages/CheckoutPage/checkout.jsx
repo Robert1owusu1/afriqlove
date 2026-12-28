@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { FaCreditCard, FaMobileAlt } from 'react-icons/fa';
 import { BRAND } from '../../brand';
-import { clearDraft, readDraft, saveDraft } from '../../checkoutDraft';
+import { clearDraft, readDraft, readPlaced, saveDraft, savePlaced } from '../../checkoutDraft';
 import OrderTotals from '../../components/OrderTotals';
 import { OutLink } from '../../components/ui/ContactLinks';
 import Field from '../../components/ui/Field';
@@ -12,7 +12,7 @@ import { useCart } from '../../Context/CartContext';
 import { errorMessage, fieldErrors } from '../../errorMessage';
 import { cleanPhone, isEmail, isGhanaPhone, REGIONS } from '../../ghana';
 import usePageTitle from '../../hooks/usePageTitle';
-import usePayment from '../../hooks/usePayment';
+import usePayment, { NOT_RECEIVED } from '../../hooks/usePayment';
 import useQuote from '../../hooks/useQuote';
 import { cedis } from '../../money';
 import { useCreateOrderMutation } from '../../slices/ordersApiSlice';
@@ -59,7 +59,7 @@ export default function CheckoutPage() {
 
   const [form, setForm] = useState(() => {
     const known = { firstName: userInfo.firstName, lastName: userInfo.lastName, phone: userInfo.phone, email: userInfo.email, address: userInfo.address, city: userInfo.city, region: REGIONS.includes(userInfo.state) ? userInfo.state : '' };
-    const draft = readDraft();
+    const draft = readDraft(userInfo.id);
     return Object.fromEntries(FIELDS.map((name) => [name, String(draft[name] ?? known[name] ?? '')]));
   });
   const [errors, setErrors] = useState({});
@@ -68,12 +68,13 @@ export default function CheckoutPage() {
   const [problem, setProblem] = useState('');
   const [finished, setFinished] = useState(null);
   // Remembered so that trying to pay again uses the same order instead of making another.
-  const placed = useRef({ key: '', order: null });
+  const [placed, setPlaced] = useState(() => readPlaced(userInfo.id));
   const heading = useRef(null);
   const formRef = useRef(null);
   const busy = ordering || paying;
 
-  useEffect(() => { if (!finished) saveDraft(form); }, [form, finished]);
+  useEffect(() => { if (!finished) saveDraft(userInfo.id, form); }, [form, finished, userInfo.id]);
+  const remember = (value) => { setPlaced(value); savePlaced(userInfo.id, value); };
 
   if (finished) return <Done {...finished} />;
   if (cartItems.length === 0) {
@@ -107,10 +108,18 @@ export default function CheckoutPage() {
     setProblem('');
     const shippingAddress = { ...Object.fromEntries(FIELDS.map((name) => [name, form[name].trim()])), phone: cleanPhone(form.phone), country: 'Ghana' };
     const body = { items, shippingAddress, paymentMethod: method };
-    const key = JSON.stringify([body, quote.total]);
-    if (placed.current.key !== key) {
+    const keyFor = (total) => JSON.stringify([items, shippingAddress, Number(total)]);
+    let { order } = placed;
+    if (placed.key !== keyFor(quote.total)) {
       try {
-        placed.current = { key, order: await createOrder(body).unwrap() };
+        const { id, orderNumber, totalAmount } = await createOrder(body).unwrap();
+        order = { id, orderNumber };
+        remember({ key: keyFor(totalAmount), order });
+        if (Number(totalAmount) !== Number(quote.total)) {
+          refetch();
+          setProblem(`The price has changed while you were here. Your new total is ${cedis(totalAmount)}. Check it, then press pay again.`);
+          return;
+        }
       } catch (error) {
         const found = fieldErrors(error);
         if (FIELDS.some((name) => found[name])) {
@@ -121,10 +130,10 @@ export default function CheckoutPage() {
         return;
       }
     }
-    const { order } = placed.current;
-    const { result, error } = await pay(order.id);
+    const { result, error, cancelled } = await pay(order.id, method);
+    if (cancelled) remember({ key: '', order: null });
     if (error) setProblem(error);
-    else if (result === 'cancelled') setProblem('You closed the payment window. Nothing was paid. Your details are still here, so you can try again.');
+    else if (result === 'closed') setProblem(NOT_RECEIVED);
     else {
       setFinished({ order, result });
       clearDraft();

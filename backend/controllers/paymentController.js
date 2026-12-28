@@ -5,8 +5,9 @@ import { HttpError } from '../utils/httpError.js';
 import { findOwnedOrder } from './orderController.js';
 
 export const initializePayment = async (req, res) => {
-  const order = await findOwnedOrder(req.valid.body.orderId, req.user);
-  res.json(await startPayment({ order, email: req.user.email }));
+  const { orderId, paymentMethod } = req.valid.body;
+  const order = await findOwnedOrder(orderId, req.user);
+  res.json(await startPayment({ order, email: req.user.email, paymentMethod }));
 };
 
 export const verifyPayment = async (req, res) => {
