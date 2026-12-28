@@ -1,119 +1,105 @@
-import React, { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
-import { addToCart } from "../../slices/cartSlice";
-import { useGetProductsDetailsQuery } from "../../slices/productsApiSlice";
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { FaSearchPlus, FaWhatsapp } from 'react-icons/fa';
+import { toast } from 'react-toastify';
+import { BRAND, whatsappWith } from '../../brand';
+import { needsChoice, toCartItem } from '../../cart';
+import { Price } from '../../components/ProductCard';
+import Choice from '../../components/ui/Choice';
+import { OutLink } from '../../components/ui/ContactLinks';
+import Dialog from '../../components/ui/Dialog';
+import ProductImage from '../../components/ui/ProductImage';
+import Quantity from '../../components/ui/Quantity';
+import { EmptyState, ErrorState, Loading } from '../../components/ui/States';
+import { useCart } from '../../Context/CartContext';
+import { errorMessage } from '../../errorMessage';
+import usePageTitle from '../../hooks/usePageTitle';
+import { useGetProductsDetailsQuery } from '../../slices/productsApiSlice';
 
-const ProductDetails = () => {
-  const { id: productId } = useParams();
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
-
-  const { data: product, isLoading, error } = useGetProductsDetailsQuery(productId);
-
-  // ✅ Local states
-  const [selectedColor, setSelectedColor] = useState(product?.colors?.[0] || "default");
-  const [selectedSize, setSelectedSize] = useState(product?.sizes?.[0] || "M");
+const Product = ({ product }) => {
+  const { addToCart } = useCart();
+  // A cloth with only one size or colour starts with it chosen.
+  const [choice, setChoice] = useState(() => {
+    const { size, color } = toCartItem({ ...product, color: null });
+    return { size, color };
+  });
   const [quantity, setQuantity] = useState(1);
+  const [asked, setAsked] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
+  const [added, setAdded] = useState(false);
 
-  if (isLoading) return <p className="text-center text-gray-500">Loading product...</p>;
-  if (error) return <p className="text-center text-red-500">{error?.data?.message || error.error}</p>;
-  if (!product) return <p className="text-center text-gray-500">Product not found.</p>;
+  const wanted = { ...product, ...choice, quantity };
+  const facts = [['Category', product.category], ['Material', product.material], ['Fabric', product.fabricType]].filter(([, value]) => value);
+  const question = `Hello ${BRAND.name}, I would like to ask about “${product.title}”.${choice.size ? ` Size: ${choice.size}.` : ''}${choice.color ? ` Colour: ${choice.color}.` : ''}\n${window.location.origin}/product/${product.id}`;
 
-  const handleAddToCart = () => {
-    dispatch(addToCart({
-      ...product,
-      selectedColor,
-      selectedSize,
-      quantity,
-    }));
+  const add = () => {
+    setAsked(true);
+    if (needsChoice(toCartItem(wanted))) return;
+    addToCart(wanted);
+    setAdded(true);
+    toast.success(`${product.title} is in your cart`);
   };
+  const choose = (name) => (value) => { setChoice({ ...choice, [name]: value }); setAdded(false); };
 
   return (
-    <div className="max-w-6xl mx-auto py-10 px-6">
-      {/* Back button */}
-      <button
-        onClick={() => navigate(-1)}
-        className="flex items-center space-x-2 text-gray-600 dark:text-gray-300 hover:text-primary transition-colors duration-200 mb-6"
-      >
-        <span className="text-lg">←</span>
-        <span>Back to Products</span>
+    <div className="grid gap-8 md:grid-cols-2 lg:gap-14">
+      <button type="button" onClick={() => setZoomed(true)} className="group relative self-start overflow-hidden rounded-md" aria-label={`Make the photo of ${product.title} bigger`}>
+        <ProductImage src={product.img} alt={product.title} eager className="aspect-[4/5] w-full transition-transform duration-300 group-hover:scale-105" />
+        <span className="absolute bottom-3 right-3 flex size-11 items-center justify-center rounded-full bg-cream text-coal shadow-sm"><FaSearchPlus aria-hidden="true" /></span>
       </button>
 
-      {/* Product card */}
-      <div className="grid md:grid-cols-2 gap-10 bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg">
-        {/* Image */}
-        <div className="flex justify-center items-center">
-          <img
-            src={product.img}
-            alt={product.title}
-            className="w-full h-96 object-cover rounded-xl"
-          />
-        </div>
-
-        {/* Info */}
-        <div className="flex flex-col justify-center">
-          <h1 className="text-3xl font-bold mb-4">{product.title}</h1>
-          <p className="text-lg text-gray-600 dark:text-gray-300 mb-6">
-            {product.description || "No description available."}
-          </p>
-          <p className="text-2xl font-semibold text-primary mb-6">${product.price}</p>
-
-          {/* Color selector */}
-          {product.colors?.length > 0 && (
-            <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Color:</label>
-              <select
-                value={selectedColor}
-                onChange={(e) => setSelectedColor(e.target.value)}
-                className="border rounded-lg px-3 py-2"
-              >
-                {product.colors.map((color, idx) => (
-                  <option key={idx} value={color}>{color}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Size selector */}
-          {product.sizes?.length > 0 && (
-            <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Size:</label>
-              <select
-                value={selectedSize}
-                onChange={(e) => setSelectedSize(e.target.value)}
-                className="border rounded-lg px-3 py-2"
-              >
-                {product.sizes.map((size, idx) => (
-                  <option key={idx} value={size}>{size}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Quantity selector */}
-          <div className="mb-6">
-            <label className="block text-sm font-medium mb-1">Quantity:</label>
-            <input
-              type="number"
-              min="1"
-              value={quantity}
-              onChange={(e) => setQuantity(Number(e.target.value))}
-              className="w-20 border rounded-lg px-3 py-2"
-            />
+      <div>
+        <h1 className="text-4xl lg:text-5xl">{product.title}</h1>
+        <Price product={product} className="mt-3 text-2xl" />
+        <div className="mt-7 space-y-6">
+          <Choice label="Size or yards" options={product.sizes} value={choice.size} onChange={choose('size')} error={asked && product.sizes.length > 0 && !choice.size ? 'Choose a size first' : ''} />
+          <Choice label="Colour" options={product.colors} value={choice.color} onChange={choose('color')} error={asked && product.colors.length > 0 && !choice.color ? 'Choose a colour first' : ''} />
+          <div>
+            <p className="mb-1.5 font-semibold">Quantity</p>
+            <Quantity value={quantity} onChange={(value) => { setQuantity(value); setAdded(false); }} name={product.title} />
           </div>
-
-          {/* Add to cart */}
-          <button
-            onClick={handleAddToCart}
-            className="px-6 py-3 bg-primary text-white rounded-xl shadow-md hover:bg-primary/90 transition"
-          >
-            Add to Cart
-          </button>
         </div>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <button type="button" onClick={add} className="btn btn-primary flex-1 text-lg">Add to cart</button>
+          <OutLink href={whatsappWith(question)} className="btn btn-outline flex-1"><FaWhatsapp aria-hidden="true" />Ask about it</OutLink>
+        </div>
+        {added && <Link to="/cartpage" className="btn btn-gold mt-3 w-full">Go to cart</Link>}
+        <p className="mt-4 text-sm text-muted">Delivery and tax are shown in your cart before you pay.</p>
+
+        {product.isCustomizable && (
+          <p className="mt-6 border-l-4 border-gold pl-4">This cloth can be made to order. <OutLink href={whatsappWith(`Hello ${BRAND.name}, I would like “${product.title}” made to order.\n\nColours:\nYards:\nEvent date:`)} className="text-link">Tell us your colours and yards</OutLink></p>
+        )}
+        {facts.length > 0 && (
+          <dl className="mt-8 border-t">
+            {facts.map(([name, value]) => <div key={name} className="flex gap-4 border-b py-3"><dt className="w-28 shrink-0 text-muted">{name}</dt><dd>{value}</dd></div>)}
+          </dl>
+        )}
       </div>
+
+      {zoomed && (
+        <Dialog title={product.title} onClose={() => setZoomed(false)} wide>
+          <div className="-m-4 max-h-[78dvh] overflow-auto" tabIndex={0} role="group" aria-label="Photo. Scroll to see all of it.">
+            <ProductImage src={product.img} alt={product.title} eager className="w-[170%] max-w-none sm:w-[135%]" />
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 };
 
-export default ProductDetails;
+export default function ProductDetails() {
+  const { id } = useParams();
+  const { currentData: product, isFetching, error, refetch } = useGetProductsDetailsQuery(id);
+  usePageTitle(product?.title ?? 'Kente');
+
+  return (
+    <div className="container py-6 sm:py-10">
+      <Link to="/products" className="text-link mb-4 inline-flex min-h-11 items-center">Back to all kente</Link>
+      {product ? <Product key={product.id} product={product} />
+        : isFetching ? <Loading label="Loading this cloth" />
+          : [400, 404].includes(error?.status) ? (
+            <EmptyState picture title="This cloth is no longer listed" action={<Link to="/products" className="btn btn-primary">See all kente</Link>}>It may have been sold or taken down.</EmptyState>
+          ) : <ErrorState title="This cloth did not load" message={errorMessage(error)} onRetry={refetch} />}
+    </div>
+  );
+}

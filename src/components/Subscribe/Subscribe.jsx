@@ -1,47 +1,19 @@
-import React from 'react'
-import Banner from '../../assets/website/orange-pattern.jpg'
+import { CONTACTS, OutLink } from '../ui/ContactLinks';
 
-const BannerImg = {
-  backgroundImage: `url(${Banner})`,
-  backgroundPosition: "center",
-  backgroundRepeat: "no-repeat",
-  backgroundSize: "cover",
-  height: "100%",
-  width: "100%",
-};
-
-const Subscribe = () => {
+export default function SeeNewClothFirst() {
   return (
-    <div
-      data-aos="zoom-in"
-      className="mb-20 bg-gray-100 dark:bg-gray-800 text-white"
-      style={BannerImg}
-    >
-      <div className="container backdrop-blur-xs py-10">
-        <div className="space-y-6 max-w-xl mx-auto text-center">
-          <h1 className="text-2xl sm:text-4xl font-semibold">
-            Get Notified About New Products
-          </h1>
-
-          {/* Input + Button */}
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <input
-              data-aos="fade-up"
-              type="email"
-              placeholder="Enter your email"
-              className="w-full p-3 rounded-md text-gray-700 focus:outline-hidden focus:ring-2 focus:ring-orange-400"
-            />
-            <button
-              data-aos="fade-up"
-              className="px-6 py-3 bg-orange-500 hover:bg-orange-600 transition text-white rounded-md shadow-md"
-            >
-              Subscribe
-            </button>
-          </div>
+    <section className="bg-leaf text-cream">
+      <div className="container flex flex-col items-center gap-6 py-12 text-center lg:flex-row lg:justify-between lg:text-left">
+        <div>
+          <h2 className="text-4xl sm:text-5xl">See new cloth first</h2>
+          <p className="mt-2">Follow us, or message us on WhatsApp to ask what is new.</p>
+        </div>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          {[CONTACTS.whatsapp, CONTACTS.instagram, CONTACTS.tiktok].map(({ name, href, icon: Icon }) => (
+            <OutLink key={name} href={href} className="btn btn-gold"><Icon aria-hidden="true" />{name}</OutLink>
+          ))}
         </div>
       </div>
-    </div>
-  )
+    </section>
+  );
 }
-
-export default Subscribe
