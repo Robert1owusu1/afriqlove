@@ -191,6 +191,8 @@ export default function CheckoutPage() {
                   <button type="button" disabled={busy} onClick={() => goTo(1)} className="text-link min-h-11 shrink-0">Change</button>
                 </div>
               </div>
+              {/* On phones the order summary is further down, so the fees are repeated above the button. */}
+              {quote && <div className="mt-6 lg:hidden"><OrderTotals quote={quote} /></div>}
               <button type="button" onClick={placeAndPay} disabled={busy || !quote} className="btn btn-primary mt-6 w-full text-lg">
                 {busy ? 'Opening payment…' : quote ? `Pay ${cedis(quote.total)}` : 'Working out your total…'}
               </button>
