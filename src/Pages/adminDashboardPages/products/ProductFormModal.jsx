@@ -1,502 +1,131 @@
-import React, { useState, useRef } from 'react';
-import { FaTimes, FaImage, FaTrash, FaSpinner } from 'react-icons/fa';
+import { useRef, useState } from 'react';
 import { toast } from 'react-toastify';
+import { BRAND } from '../../../brand';
+import Dialog from '../../../components/ui/Dialog';
+import Field from '../../../components/ui/Field';
+import ProductImage from '../../../components/ui/ProductImage';
+import { errorMessage, fieldErrors } from '../../../errorMessage';
+import { KENTE_CATEGORIES } from '../../../kenteCategories';
+import { useCreateProductMutation, useUpdateProductMutation } from '../../../slices/productsApiSlice';
 import { useUploadImageMutation } from '../../../slices/uploadApiSlice';
 
-// Image Upload Component
-const ImageUpload = ({ currentImage, onImageChange, isLoading }) => {
-  const [preview, setPreview] = useState(currentImage || null);
-  const [uploadImage, { isLoading: uploading }] = useUploadImageMutation();
-  const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = useRef(null);
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const toList = (text) => text.split(',').map((part) => part.trim()).filter(Boolean);
+const amount = (text) => (text === '' ? null : Number(text));
 
-  const handleFileSelect = async (file) => {
-    if (!file) return;
-
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
-      return;
-    }
-
-    // Validate file size (5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image size should be less than 5MB');
-      return;
-    }
-
-    // Show preview immediately
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setPreview(reader.result);
-    };
-    reader.readAsDataURL(file);
-
-    // Upload to server
-    try {
-      const formData = new FormData();
-      formData.append('image', file);
-
-      const response = await uploadImage(formData).unwrap();
-      onImageChange(response.image);
-      toast.success('Image uploaded successfully');
-    } catch (error) {
-      console.error('Upload error:', error);
-      toast.error(error?.data?.message || 'Failed to upload image');
-      setPreview(currentImage); // Revert to previous image
-    }
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    
-    const file = e.dataTransfer.files[0];
-    handleFileSelect(file);
-  };
-
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsDragging(false);
-  };
-
-  const handleFileInput = (e) => {
-    const file = e.target.files[0];
-    handleFileSelect(file);
-  };
-
-  const handleRemove = () => {
-    setPreview(null);
-    onImageChange('');
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
-  return (
-    <div className="space-y-2">
-      <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-        Product Image
-      </label>
-      
-      {preview ? (
-        <div className="relative group">
-          <img 
-            src={preview} 
-            alt="Product preview" 
-            className="w-full h-64 object-cover rounded-lg border-2 border-gray-300 dark:border-gray-600 transition-all"
-          />
-          <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all rounded-lg flex items-center justify-center">
-            <button
-              type="button"
-              onClick={handleRemove}
-              disabled={isLoading || uploading}
-              className="opacity-0 group-hover:opacity-100 transition-opacity p-3 bg-red-600 text-white rounded-full hover:bg-red-700 disabled:opacity-50 transform hover:scale-110"
-              title="Remove image"
-            >
-              <FaTrash size={20} />
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-lg p-12 text-center cursor-pointer transition-all duration-300 ${
-            isDragging
-              ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-900/20 scale-105'
-              : 'border-gray-300 dark:border-gray-600 hover:border-indigo-400 hover:bg-gray-50 dark:hover:bg-gray-700/50'
-          }`}
-        >
-          <FaImage className="mx-auto text-5xl text-gray-400 mb-4" />
-          <p className="text-gray-600 dark:text-gray-400 font-medium mb-2">
-            Drag and drop an image here
-          </p>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-            or click to browse
-          </p>
-          <p className="text-xs text-gray-400">
-            Supports: JPG, PNG, GIF, WEBP • Max size: 5MB
-          </p>
-        </div>
-      )}
-
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-        onChange={handleFileInput}
-        className="hidden"
-        disabled={isLoading || uploading}
-      />
-
-      {uploading && (
-        <div className="flex items-center justify-center gap-2 text-indigo-600 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg p-3">
-          <FaSpinner className="animate-spin text-lg" />
-          <span className="font-medium">Uploading image...</span>
-        </div>
-      )}
-    </div>
-  );
-};
-
-// Main Product Form Modal Component
-const ProductFormModal = ({ product, onClose, onSubmit, isLoading }) => {
-  const [formData, setFormData] = useState({
-    title: product?.title || '',
-    img: product?.img || '',
-    price: product?.price || '',
-    originalPrice: product?.originalPrice || '',
-    category: product?.category || '',
-    color: product?.color || '',
-    sizes: product?.sizes ? (Array.isArray(product.sizes) ? product.sizes.join(', ') : product.sizes) : '',
-    colors: product?.colors ? (Array.isArray(product.colors) ? product.colors.join(', ') : product.colors) : '',
-    rating: product?.rating || '',
-    reviews: product?.reviews || 0,
-    printType: product?.printType || '',
-    material: product?.material || '',
-    fabricType: product?.fabricType || '',
-    productionTime: product?.productionTime || '',
-    tag: product?.tag || '',
-    isCustomizable: product?.isCustomizable || false,
-    featured: product?.featured || false,
-    basePrice: product?.basePrice || '',
+// Ratings and review counts are not asked for: the shop has no real reviews to show.
+export default function ProductFormModal({ product, categories, onClose }) {
+  const [form, setForm] = useState({
+    title: product?.title ?? '',
+    img: product?.img ?? '',
+    price: product?.price ?? '',
+    originalPrice: product?.originalPrice ?? '',
+    category: product?.category ?? '',
+    sizes: (product?.sizes ?? []).join(', '),
+    colors: (product?.colors ?? []).join(', '),
+    material: product?.material ?? '',
+    tag: product?.tag ?? '',
+    isCustomizable: product?.isCustomizable ?? false,
+    featured: product?.featured ?? false,
   });
+  const [errors, setErrors] = useState({});
+  const [create, { isLoading: creating }] = useCreateProductMutation();
+  const [update, { isLoading: updating }] = useUpdateProductMutation();
+  const [upload, { isLoading: uploading }] = useUploadImageMutation();
+  const file = useRef(null);
+  const busy = creating || updating;
 
-  // Printing press product categories
-  const categories = [
-    'T-Shirts',
-    'Hoodies',
-    'Caps/Hats',
-    'Cups/Mugs',
-    'Pens',
-    'Posters',
-    'Banners',
-    'Business Cards',
-    'Flyers',
-    'Brochures',
-    'Stickers',
-    'Notebooks',
-    'Keychains',
-    'Bags/Totes',
-    'Other'
-  ];
+  const change = ({ target: { name, value, type, checked } }) => {
+    setForm((before) => ({ ...before, [name]: type === 'checkbox' ? checked : value }));
+    setErrors((before) => ({ ...before, [name]: undefined }));
+  };
+  const props = (name, label) => ({ name, label, value: form[name], onChange: change, error: errors[name] });
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
+  const choosePhoto = async ({ target }) => {
+    const [photo] = target.files;
+    target.value = '';
+    if (!photo) return;
+    if (!PHOTO_TYPES.includes(photo.type)) return setErrors((before) => ({ ...before, img: 'Choose a JPG, PNG, WebP or GIF photo' }));
+    if (photo.size > 5 * 1024 * 1024) return setErrors((before) => ({ ...before, img: 'Choose a photo smaller than 5 MB' }));
+    const body = new FormData();
+    body.append('image', photo);
+    try {
+      const { image } = await upload(body).unwrap();
+      setForm((before) => ({ ...before, img: image }));
+      setErrors((before) => ({ ...before, img: undefined }));
+    } catch (error) {
+      setErrors((before) => ({ ...before, img: errorMessage(error, 'The photo was not saved. Please try again.') }));
+    }
   };
 
-  const handleImageChange = (imagePath) => {
-    setFormData(prev => ({ ...prev, img: imagePath }));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    
-    // Validate required fields
-    if (!formData.title.trim()) {
-      toast.error('Product title is required');
-      return;
-    }
-    if (!formData.price || isNaN(formData.price)) {
-      toast.error('Valid price is required');
-      return;
-    }
-    if (!formData.category) {
-      toast.error('Please select a category');
-      return;
-    }
-
-    // Prepare data
-    const submitData = {
-      ...formData,
-      price: parseFloat(formData.price),
-      originalPrice: formData.originalPrice ? parseFloat(formData.originalPrice) : null,
-      basePrice: formData.basePrice ? parseFloat(formData.basePrice) : 0,
-      rating: formData.rating ? parseFloat(formData.rating) : null,
-      reviews: parseInt(formData.reviews) || 0,
-      productionTime: formData.productionTime ? parseInt(formData.productionTime) : null,
-      sizes: formData.sizes ? formData.sizes.split(',').map(s => s.trim()).filter(Boolean) : [],
-      colors: formData.colors ? formData.colors.split(',').map(c => c.trim()).filter(Boolean) : [],
+  const save = async (event) => {
+    event.preventDefault();
+    const { elements } = event.currentTarget;
+    const found = {
+      ...(form.img ? {} : { img: 'Add a photo' }),
+      ...(form.title.trim() ? {} : { title: 'Enter a name' }),
+      ...(form.category.trim() ? {} : { category: 'Choose or type a category' }),
+      ...(Number(form.price) > 0 ? {} : { price: 'Enter a price above 0' }),
     };
-
-    onSubmit(submitData);
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) return elements[first]?.focus();
+    const body = {
+      title: form.title.trim(),
+      img: form.img,
+      price: Number(form.price),
+      originalPrice: amount(form.originalPrice),
+      category: form.category.trim(),
+      sizes: toList(form.sizes),
+      colors: toList(form.colors),
+      material: form.material.trim() || null,
+      tag: form.tag.trim() || null,
+      isCustomizable: form.isCustomizable,
+      featured: form.featured,
+    };
+    try {
+      await (product ? update({ productId: product.id, ...body }) : create(body)).unwrap();
+      toast.success(product ? 'Changes saved' : 'Product added');
+      onClose();
+    } catch (error) {
+      setErrors({ ...fieldErrors(error), form: errorMessage(error, 'The product was not saved. Please try again.') });
+    }
   };
 
   return (
-    <div 
-      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto"
-      onClick={onClose}
-    >
-      <div 
-        className="bg-white dark:bg-gray-800 rounded-lg max-w-4xl w-full my-8"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="p-6 border-b dark:border-gray-700 flex justify-between items-center sticky top-0 bg-white dark:bg-gray-800 z-10">
-          <h2 className="text-2xl font-bold text-gray-800 dark:text-white">
-            {product ? 'Edit Product' : 'Add New Product'}
-          </h2>
-          <button 
-            onClick={onClose} 
-            className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
-          >
-            <FaTimes size={24} />
-          </button>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6 max-h-[calc(100vh-200px)] overflow-y-auto">
-          
-          {/* Image Upload Section */}
-          <section>
-            <ImageUpload
-              currentImage={formData.img}
-              onImageChange={handleImageChange}
-              isLoading={isLoading}
-            />
-          </section>
-
-          {/* Basic Information */}
-          <section>
-            <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">
-              Basic Information
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                  Product Title *
-                </label>
-                <input
-                  type="text"
-                  name="title"
-                  value={formData.title}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
-                  placeholder="e.g., Custom Printed T-Shirt"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                  Category *
-                </label>
-                <select
-                  name="category"
-                  value={formData.category}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
-                >
-                  <option value="">Select category</option>
-                  {categories.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                  Tag
-                </label>
-                <input
-                  type="text"
-                  name="tag"
-                  value={formData.tag}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
-                  placeholder="e.g., Best Seller, New Arrival"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                  Price ($) *
-                </label>
-                <input
-                  type="number"
-                  name="price"
-                  value={formData.price}
-                  onChange={handleChange}
-                  required
-                  step="0.01"
-                  min="0"
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
-                  placeholder="0.00"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                  Original Price ($)
-                </label>
-                <input
-                  type="number"
-                  name="originalPrice"
-                  value={formData.originalPrice}
-                  onChange={handleChange}
-                  step="0.01"
-                  min="0"
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
-                  placeholder="0.00"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                  Production Time (days)
-                </label>
-                <input
-                  type="number"
-                  name="productionTime"
-                  value={formData.productionTime}
-                  onChange={handleChange}
-                  min="0"
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
-                  placeholder="3-5 days"
-                />
-              </div>
+    <Dialog title={product ? 'Edit product' : 'Add product'} onClose={onClose} wide>
+      <form onSubmit={save} noValidate className="grid gap-5 sm:grid-cols-2">
+        {errors.form && <p role="alert" className="rounded-md bg-danger-soft p-4 font-semibold sm:col-span-2">{errors.form}</p>}
+        <div className="sm:col-span-2">
+          <p className="mb-1.5 font-semibold">Photo</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <ProductImage src={form.img} alt="Product" className="h-32 w-24 rounded-md" />
+            <div>
+              <button type="button" name="img" onClick={() => file.current.click()} disabled={uploading} aria-describedby="photo-note" className="btn btn-outline">{uploading ? 'Saving photo…' : form.img ? 'Change photo' : 'Add photo'}</button>
+              <p id="photo-note" className={`mt-2 text-sm ${errors.img ? 'font-semibold text-danger' : 'text-muted'}`}>{errors.img ?? 'JPG, PNG, WebP or GIF, up to 5 MB.'}</p>
             </div>
-          </section>
-
-          {/* Product Details */}
-          <section>
-            <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">
-              Product Specifications
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                  Available Colors (comma-separated)
-                </label>
-                <input
-                  type="text"
-                  name="colors"
-                  value={formData.colors}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
-                  placeholder="Red, Blue, Green, Black, White"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                  Available Sizes (comma-separated)
-                </label>
-                <input
-                  type="text"
-                  name="sizes"
-                  value={formData.sizes}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
-                  placeholder="S, M, L, XL, XXL"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                  Material
-                </label>
-                <input
-                  type="text"
-                  name="material"
-                  value={formData.material}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
-                  placeholder="e.g., 100% Cotton, Ceramic, Plastic"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                  Print Type
-                </label>
-                <input
-                  type="text"
-                  name="printType"
-                  value={formData.printType}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-600"
-                  placeholder="e.g., Screen Print, DTG, Embroidery, Sublimation"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Settings */}
-          <section>
-            <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">
-              Product Settings
-            </h3>
-            <div className="flex flex-col sm:flex-row gap-6">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="isCustomizable"
-                  checked={formData.isCustomizable}
-                  onChange={handleChange}
-                  className="w-5 h-5 text-indigo-600 rounded-sm focus:ring-2 focus:ring-indigo-600"
-                />
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Custom Design Available
-                </span>
-              </label>
-
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="featured"
-                  checked={formData.featured}
-                  onChange={handleChange}
-                  className="w-5 h-5 text-indigo-600 rounded-sm focus:ring-2 focus:ring-indigo-600"
-                />
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Featured Product
-                </span>
-              </label>
-            </div>
-          </section>
-
-          {/* Form Actions */}
-          <div className="flex gap-3 justify-end pt-4 border-t dark:border-gray-700">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isLoading}
-              className="px-6 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 text-gray-700 dark:text-gray-300 font-medium"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-2 font-medium"
-            >
-              {isLoading ? (
-                <>
-                  <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
-                  Saving...
-                </>
-              ) : (
-                <>{product ? 'Update Product' : 'Create Product'}</>
-              )}
-            </button>
+            <input ref={file} type="file" accept={PHOTO_TYPES.join(',')} onChange={choosePhoto} className="hidden" aria-label="Choose a product photo" />
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+        <Field {...props('title', 'Name')} maxLength={255} className="sm:col-span-2" />
+        <Field {...props('category', 'Category')} maxLength={100} list="kente-categories" hint="Choose one or type a new one." />
+        <datalist id="kente-categories">{[...new Set([...KENTE_CATEGORIES, ...categories])].map((name) => <option key={name} value={name} />)}</datalist>
+        <Field {...props('tag', 'Label on the photo')} maxLength={100} optional hint="Only something true, such as New." />
+        <Field {...props('price', `Price in ${BRAND.currency}`)} type="number" inputMode="decimal" min="0.01" step="0.01" />
+        <Field {...props('originalPrice', `Old price in ${BRAND.currency}`)} type="number" inputMode="decimal" min="0" step="0.01" optional hint="Fill in only if you really sold it at this price." />
+        <Field {...props('sizes', 'Sizes or yards')} optional hint="Separate with commas, such as 2 yards, 6 yards." />
+        <Field {...props('colors', 'Colours')} optional hint="Separate with commas, such as Gold, Green." />
+        <Field {...props('material', 'Material')} maxLength={100} optional className="sm:col-span-2" />
+        <div className="sm:col-span-2">
+          {[['featured', 'Show in Best kente on the home page'], ['isCustomizable', 'Can be made in other colours and yards']].map(([name, label]) => (
+            <label key={name} className="flex min-h-11 items-center gap-3"><input type="checkbox" name={name} checked={form[name]} onChange={change} className="size-5 accent-leaf" />{label}</label>
+          ))}
+        </div>
+        <div className="flex flex-wrap justify-end gap-3 sm:col-span-2">
+          <button type="button" onClick={onClose} className="btn btn-outline">Cancel</button>
+          <button type="submit" disabled={busy || uploading} className="btn btn-primary">{busy ? 'Saving…' : product ? 'Save changes' : 'Add product'}</button>
+        </div>
+      </form>
+    </Dialog>
   );
-};
-
-export default ProductFormModal;
+}
