@@ -1,19 +1,24 @@
 import { useEffect, useId, useRef } from 'react';
 import { FaTimes } from 'react-icons/fa';
 
-// The browser's own dialog: it keeps the keyboard inside, closes on Escape and returns focus.
+// The browser's own dialog: it keeps the keyboard inside, and closes on Escape.
+// form: a click outside does not close it, so nothing typed is lost by accident.
 // side: a panel on the right. wide: more room for forms and photos.
-export default function Dialog({ title, onClose, children, side = false, wide = false }) {
+export default function Dialog({ title, onClose, children, side = false, wide = false, form = false }) {
   const ref = useRef(null);
+  const pressedOutside = useRef(false);
   const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
+    const before = document.activeElement;
     if (!dialog.open) dialog.showModal();
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = '';
       dialog.close();
+      // React has already taken the dialog off the page, so the browser cannot give focus back itself.
+      before?.focus?.();
     };
   }, []);
 
@@ -29,7 +34,8 @@ export default function Dialog({ title, onClose, children, side = false, wide = 
         event.preventDefault();
         onClose();
       }}
-      onClick={(event) => event.target === ref.current && onClose()}
+      onPointerDown={(event) => { pressedOutside.current = event.target === ref.current; }}
+      onClick={(event) => !form && pressedOutside.current && event.target === ref.current && onClose()}
       className={`bg-page text-ink shadow-xl backdrop:bg-coal/70 ${place}`}
     >
       <div className={`flex flex-col ${side ? 'h-full' : 'max-h-[92dvh]'}`}>

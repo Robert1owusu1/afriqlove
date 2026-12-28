@@ -67,5 +67,5 @@ test('every link inside the shop leads to a page that exists', async () => {
 test('the browser never sends a price or a payment status', async () => {
   const checkout = await read('src/Pages/CheckoutPage/checkout.jsx');
   assert.match(checkout, /const body = \{ items, shippingAddress, paymentMethod: method \};/);
-  for (const file of await filesIn('src/slices/', /\.js$/)) assert.doesNotMatch(await read(file), /totalAmount|paymentStatus:/, file);
+  for (const file of await filesIn('src/slices/', /\.js$/)) assert.doesNotMatch(await read(file), /totalAmount|paymentStatus:|\bprice\b|\btotal\b/, file);
 });

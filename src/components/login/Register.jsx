@@ -17,11 +17,11 @@ export default function Register() {
   const { userInfo } = useSelector((state) => state.auth);
   const [params] = useSearchParams();
   const target = safeRedirect(params.get('redirect'), '');
-  const [register, { isLoading }] = useRegisterMutation();
+  const [register, { isLoading, isSuccess }] = useRegisterMutation();
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
   const [errors, setErrors] = useState({});
 
-  if (userInfo) return <Navigate to={userInfo.isEmailVerified ? target || '/' : withRedirect('/verify-email', target)} replace />;
+  if (userInfo) return <Navigate to={userInfo.isEmailVerified ? target || '/' : withRedirect('/verify-email', target)} state={{ codeSent: isSuccess }} replace />;
 
   const change = ({ target: { name, value } }) => {
     setForm({ ...form, [name]: value });

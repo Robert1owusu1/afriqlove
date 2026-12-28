@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useReducer } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react';
 import { cartReducer, readCart, toCartItem } from '../cart';
 
 const STORAGE_KEY = 'cartItems';
@@ -23,16 +23,18 @@ export const CartProvider = ({ children }) => {
     }
   }, [cartItems]);
 
+  const refresh = useCallback((product) => dispatch({ type: 'refresh', product }), []);
   const value = useMemo(() => ({
     cartItems,
     cartCount: cartItems.reduce((count, item) => count + item.quantity, 0),
     addToCart: (product) => dispatch({ type: 'add', item: toCartItem(product) }),
-    removeItem: (key) => dispatch({ type: 'remove', key }),
-    updateQuantity: (key, quantity) => dispatch({ type: 'quantity', key, quantity }),
-    updateSize: (key, size) => dispatch({ type: 'size', key, size }),
-    updateColor: (key, color) => dispatch({ type: 'color', key, color }),
+    removeItem: (index) => dispatch({ type: 'remove', index }),
+    updateQuantity: (index, quantity) => dispatch({ type: 'quantity', index, quantity }),
+    updateSize: (index, size) => dispatch({ type: 'size', index, size }),
+    updateColor: (index, color) => dispatch({ type: 'color', index, color }),
+    refresh,
     clearCart: () => dispatch({ type: 'clear' }),
-  }), [cartItems]);
+  }), [cartItems, refresh]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 };

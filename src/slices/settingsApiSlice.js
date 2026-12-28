@@ -15,15 +15,6 @@ export const settingsApiSlice = apiSlice.injectEndpoints({
       keepUnusedDataFor: 60,
     }),
 
-    // Get single setting by key
-    getSetting: builder.query({
-      query: (key) => ({
-        url: `/api/settings/${key}`,
-        method: "GET",
-      }),
-      providesTags: (result, error, key) => [{ type: "Settings", id: key }],
-    }),
-
     // Update settings
     updateSettings: builder.mutation({
       query: (settings) => ({
@@ -38,6 +29,5 @@ export const settingsApiSlice = apiSlice.injectEndpoints({
 
 export const {
   useGetSettingsQuery,
-  useGetSettingQuery,
   useUpdateSettingsMutation,
 } = settingsApiSlice;

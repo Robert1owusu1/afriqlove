@@ -2,7 +2,7 @@ import { CONTACTS, OutLink } from '../ui/ContactLinks';
 
 export default function SeeNewClothFirst() {
   return (
-    <section className="bg-leaf text-cream">
+    <section className="dark-area bg-leaf text-cream">
       <div className="container flex flex-col items-center gap-6 py-12 text-center lg:flex-row lg:justify-between lg:text-left">
         <div>
           <h2 className="text-4xl sm:text-5xl">See new cloth first</h2>

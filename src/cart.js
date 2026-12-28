@@ -28,7 +28,7 @@ export const toCartItem = (product) => {
 };
 
 // The same cloth in another size or colour is a separate line.
-export const lineKey = ({ id, size, color }) => JSON.stringify([id, size, color]);
+const lineKey = ({ id, size, color }) => JSON.stringify([id, size, color]);
 export const needsChoice = (item) =>
   (item.sizes.length > 0 && !item.size) || (item.colors.length > 0 && !item.color);
 
@@ -43,13 +43,21 @@ const merge = (items) => {
 };
 
 export const cartReducer = (items, action) => {
-  const change = (update) => merge(items.map((item) => (lineKey(item) === action.key ? { ...item, ...update } : item)));
+  // Lines are changed by their place in the list. They are not joined here: passing over another colour
+  // with the keyboard must not swallow the line that already has that colour.
+  const change = (update) => items.map((item, index) => (index === action.index ? { ...item, ...update } : item));
   switch (action.type) {
     case 'add': return merge([...items, action.item]);
-    case 'remove': return items.filter((item) => lineKey(item) !== action.key);
+    case 'remove': return items.filter((item, index) => index !== action.index);
     case 'quantity': return change({ quantity: quantityOf(action.quantity) });
     case 'size': return change({ size: action.size });
     case 'color': return change({ color: action.color });
+    // The shop may have changed the price, sizes or colours since the cloth was added.
+    case 'refresh': {
+      const fresh = items.map((item) => (item.id === Number(action.product.id)
+        ? toCartItem({ ...action.product, quantity: item.quantity, size: item.size, color: item.color }) : item));
+      return JSON.stringify(fresh) === JSON.stringify(items) ? items : fresh;
+    }
     case 'clear': return [];
     default: return items;
   }

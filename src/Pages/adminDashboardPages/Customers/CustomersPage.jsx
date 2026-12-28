@@ -47,7 +47,7 @@ export default function CustomersPage() {
     { name: 'Account', cell: (user) => <span className={`rounded-sm px-2 py-0.5 text-sm font-semibold ${user.isActive ? 'bg-good-soft' : 'bg-danger-soft'}`}>{user.isActive ? 'Active' : 'Blocked'}</span> },
     { name: 'Change', cell: (user) => (actionsFor(user).length === 0 ? <span className="text-muted">This is you</span> : (
       <div className="flex flex-wrap gap-x-4 max-md:justify-end">
-        {actionsFor(user).map((id) => <button key={id} type="button" onClick={() => setAsking({ user, action: id })} className="text-link min-h-11" aria-label={`${ACTIONS[id].label}: ${nameOf(user)}`}>{ACTIONS[id].label}</button>)}
+        {actionsFor(user).map((id) => <button key={id} type="button" onClick={() => setAsking({ user, action: id })} className="text-link min-h-11 min-w-11" aria-label={`${ACTIONS[id].label}: ${nameOf(user)}`}>{ACTIONS[id].label}</button>)}
       </div>
     )) },
   ];
@@ -56,6 +56,7 @@ export default function CustomersPage() {
       <AdminTitle title="Customers" count={query.data && users.length} />
       <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, email or phone" aria-label="Search customers" className="field mb-5 sm:max-w-sm" />
       <AdminList label="Customers" query={query} rows={rows} columns={columns} empty="No customer matches" />
+      {users.length === 500 && <p className="mt-4 text-muted">Only the latest 500 accounts are listed.</p>}
       {asking && <ConfirmDialog title={action.title} confirmLabel={action.label} busy={saving} onConfirm={confirm} onClose={() => setAsking(null)}><strong className="text-ink">{nameOf(asking.user)}</strong>. {action.text}</ConfirmDialog>}
     </>
   );

@@ -12,7 +12,7 @@ const link = 'inline-flex min-h-11 items-center gap-3 hover:underline underline-
 
 export default function Footer() {
   return (
-    <footer className="mt-16 bg-coal text-cream">
+    <footer className="dark-area mt-16 bg-coal text-cream">
       <div className="kente-strip" aria-hidden="true" />
       <div className="container grid grid-cols-2 gap-x-6 gap-y-10 py-10 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
         <div className="col-span-2 lg:col-span-1">

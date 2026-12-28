@@ -37,6 +37,11 @@ const FilterFields = ({ options, values, set }) => (
 
 const ShopSearch = ({ search, onSearch }) => {
   const [text, setText] = useState(search);
+  const [shownFor, setShownFor] = useState(search);
+  if (search !== shownFor) {
+    setShownFor(search);
+    setText(search);
+  }
   return (
     <form role="search" onSubmit={(event) => { event.preventDefault(); onSearch(text.trim()); }} className="relative flex-1">
       <input type="search" value={text} maxLength={100} onChange={(event) => { setText(event.target.value); if (!event.target.value) onSearch(''); }} placeholder="Search by name or category" aria-label="Search the shop" className="field pr-12" />
@@ -90,7 +95,7 @@ export default function AllProducts() {
             </aside>
             <div className="min-w-0">
               <div className="flex flex-wrap gap-3">
-                <ShopSearch key={search} search={search} onSearch={(value) => set({ search: value })} />
+                <ShopSearch search={search} onSearch={(value) => set({ search: value })} />
                 <div className="flex w-full gap-3 sm:w-auto">
                   <button type="button" onClick={() => setFiltersOpen(true)} className="btn btn-outline flex-1 px-3 lg:hidden"><FaSlidersH aria-hidden="true" />Filter{active.length > 0 && ` (${active.length})`}</button>
                   <select aria-label="Sort by" value={values.sort || 'newest'} onChange={(event) => set({ sort: event.target.value === 'newest' ? '' : event.target.value })} className="field flex-1 sm:w-auto">

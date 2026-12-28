@@ -81,37 +81,6 @@ export const ordersApiSlice = apiSlice.injectEndpoints({
       query: (items) => ({ url: `${ORDERS_URL}/quote`, method: "POST", body: { items } }),
       keepUnusedDataFor: 0,
     }),
-
-    // ✅ Mark order as delivered (Admin only)
-    updateOrderToDelivered: builder.mutation({
-      query: (orderId) => ({
-        url: `${ORDERS_URL}/${orderId}/deliver`,
-        method: "PUT",
-      }),
-      invalidatesTags: (result, error, orderId) => [
-        { type: "Order", id: orderId },
-        "Order",
-      ],
-    }),
-
-    // ✅ Delete order (Admin only)
-    deleteOrder: builder.mutation({
-      query: (orderId) => ({
-        url: `${ORDERS_URL}/${orderId}`,
-        method: "DELETE",
-      }),
-      invalidatesTags: ["Order"],
-    }),
-
-    // ✅ Get order statistics (Admin only)
-    getOrderStatistics: builder.query({
-      query: () => ({
-        url: `${ORDERS_URL}/statistics`,
-        method: "GET",
-      }),
-      providesTags: ["OrderStats"],
-      keepUnusedDataFor: 30, // Cache for 30 seconds
-    }),
   }),
 });
 
@@ -119,10 +88,7 @@ export const {
   useCreateOrderMutation,
   useGetAllOrdersQuery,
   useGetMyOrdersQuery,
-  useGetOrderByIdQuery,
+  useLazyGetOrderByIdQuery,
   useUpdateOrderMutation,
   useGetQuoteQuery,
-  useUpdateOrderToDeliveredMutation,
-  useDeleteOrderMutation,
-  useGetOrderStatisticsQuery,
 } = ordersApiSlice;

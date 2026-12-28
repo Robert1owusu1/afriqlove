@@ -57,7 +57,8 @@ export default function SearchBox({ autoFocus = false }) {
       />
       <button type="submit" className="icon-btn absolute right-0 top-0" aria-label="Search"><FaSearch /></button>
       {ready && (
-        <div className="panel absolute inset-x-0 top-full z-40 mt-1 overflow-hidden shadow-lg">
+        // Safari does not focus a link when it is pressed, which would close the list before the click.
+        <div onMouseDown={(event) => event.preventDefault()} className="panel absolute inset-x-0 top-full z-40 mt-1 overflow-hidden shadow-lg">
           <p role="status" className={products?.length ? 'sr-only' : 'p-4 text-muted'}>
             {isError ? 'Search is not working right now. Please try again.' : isFetching && !products ? 'Searching…'
               : products?.length ? `${products.length} suggestions` : `Nothing found for “${term}”.`}

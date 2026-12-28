@@ -95,7 +95,7 @@ export default function OrdersPage() {
     { name: 'Total', cell: (order) => <span className="whitespace-nowrap">{cedis(order.totalAmount)}</span> },
     { name: 'Payment', cell: (order) => <Status kind="payment" value={order.paymentStatus} /> },
     { name: 'Status', cell: (order) => <Status value={order.orderStatus} /> },
-    { name: 'Details', cell: (order) => <button type="button" onClick={() => setOpenId(order.id)} className="text-link min-h-11" aria-label={`Open order ${order.orderNumber}`}>Open</button> },
+    { name: 'Details', cell: (order) => <button type="button" onClick={() => setOpenId(order.id)} className="text-link min-h-11 min-w-11" aria-label={`Open order ${order.orderNumber}`}>Open</button> },
   ];
   return (
     <>

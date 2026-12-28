@@ -64,15 +64,6 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       }),
     }),
 
-    // Get Verification Status
-    getVerificationStatus: builder.query({
-      query: () => ({
-        url: `${USERS_URL}/verification-status`,
-        method: "GET",
-      }),
-      providesTags: ["User"],
-    }),
-
     // Get user profile (authenticated user)
     getProfile: builder.query({
       query: () => ({
@@ -111,24 +102,6 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       keepUnusedDataFor: 5,
     }),
 
-    // Delete user (admin only)
-    deleteUser: builder.mutation({
-      query: (userId) => ({
-        url: `${USERS_URL}/${userId}`,
-        method: "DELETE",
-      }),
-      invalidatesTags: ["User"],
-    }),
-
-    // Get user by ID (admin only)
-    getUserById: builder.query({
-      query: (userId) => ({
-        url: `${USERS_URL}/${userId}`,
-        method: "GET",
-      }),
-      providesTags: (result, error, userId) => [{ type: "User", id: userId }],
-    }),
-
     // Update user by ID (admin only)
     updateUser: builder.mutation({
       query: ({ userId, ...data }) => ({
@@ -154,14 +127,10 @@ export const {
   useLogoutMutation,
   useVerifyEmailMutation,
   useResendOTPMutation,
-  useGetVerificationStatusQuery,
-  useGetProfileQuery,
   useLazyGetProfileQuery,
   useChangePasswordMutation,
   useChangeEmailMutation,
   useUpdateProfileMutation,
   useGetUsersQuery,
-  useDeleteUserMutation,
-  useGetUserByIdQuery,
   useUpdateUserMutation,
 } = usersApiSlice;

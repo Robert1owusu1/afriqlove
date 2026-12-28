@@ -209,6 +209,10 @@
     outline: 3px solid var(--link);
     outline-offset: 2px;
   }
+  /* Green would not be seen on the green section or the dark footer. */
+  .dark-area :focus-visible {
+    outline-color: #fffae4;
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,

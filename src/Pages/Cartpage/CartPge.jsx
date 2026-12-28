@@ -1,6 +1,7 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { lineKey, needsChoice } from '../../cart';
+import { needsChoice } from '../../cart';
 import OrderTotals from '../../components/OrderTotals';
 import Choice from '../../components/ui/Choice';
 import ProductImage from '../../components/ui/ProductImage';
@@ -11,12 +12,14 @@ import { errorMessage } from '../../errorMessage';
 import usePageTitle from '../../hooks/usePageTitle';
 import useQuote from '../../hooks/useQuote';
 import { cedis } from '../../money';
+import { useGetProductsDetailsQuery } from '../../slices/productsApiSlice';
 
-const Line = ({ item, serverLine }) => {
-  const { addToCart, removeItem, updateQuantity, updateSize, updateColor } = useCart();
-  const key = lineKey(item);
+const Line = ({ item, index, serverLine }) => {
+  const { addToCart, removeItem, updateQuantity, updateSize, updateColor, refresh } = useCart();
+  const { currentData: product, error } = useGetProductsDetailsQuery(item.id, { refetchOnMountOrArgChange: true });
+  useEffect(() => { if (product) refresh(product); }, [product, refresh]);
   const remove = () => {
-    removeItem(key);
+    removeItem(index);
     toast.info(
       <span>{item.title} removed. <button type="button" className="text-link min-h-11 px-1" onClick={() => addToCart(item)}>Put it back</button></span>,
     );
@@ -29,15 +32,16 @@ const Line = ({ item, serverLine }) => {
           <Link to={`/product/${item.id}`} className="font-semibold hover:underline">{item.title}</Link>
           <p className="mt-0.5 text-muted">{cedis(serverLine?.price ?? item.price)} each</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Quantity value={item.quantity} onChange={(value) => updateQuantity(key, value)} name={item.title} />
+            <Quantity value={item.quantity} onChange={(value) => updateQuantity(index, value)} name={item.title} />
             <button type="button" onClick={remove} className="text-link min-h-11 px-1" aria-label={`Remove ${item.title}`}>Remove</button>
           </div>
         </div>
       </div>
+      {error?.status === 404 && <p role="alert" className="mt-4 rounded-md bg-danger-soft p-3 font-semibold">This cloth is no longer in the shop. Remove it to continue.</p>}
       {(item.sizes.length > 1 || item.colors.length > 1 || needsChoice(item)) && (
         <div className="mt-4 space-y-4">
-          <Choice label="Size or yards" options={item.sizes} value={item.size} onChange={(value) => updateSize(key, value)} error={item.sizes.length > 0 && !item.size ? 'Choose a size to continue' : ''} />
-          <Choice label="Colour" options={item.colors} value={item.color} onChange={(value) => updateColor(key, value)} error={item.colors.length > 0 && !item.color ? 'Choose a colour to continue' : ''} />
+          <Choice label="Size or yards" options={item.sizes} value={item.size} onChange={(value) => updateSize(index, value)} error={item.sizes.length > 0 && !item.size ? 'Choose a size to continue' : ''} />
+          <Choice label="Colour" options={item.colors} value={item.color} onChange={(value) => updateColor(index, value)} error={item.colors.length > 0 && !item.color ? 'Choose a colour to continue' : ''} />
         </div>
       )}
     </li>
@@ -63,7 +67,7 @@ export default function CartPage() {
       <p className="mt-2 text-muted">{cartCount} {cartCount === 1 ? 'item' : 'items'}</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem] lg:gap-14">
         <ul>
-          {cartItems.map((item, index) => <Line key={lineKey(item)} item={item} serverLine={quote?.items[index]} />)}
+          {cartItems.map((item, index) => <Line key={`${item.id}-${index}`} item={item} index={index} serverLine={quote?.items[index]} />)}
         </ul>
         <section aria-label="Order summary" className="panel self-start p-5 lg:sticky lg:top-40">
           <h2 className="mb-4 text-2xl">Order summary</h2>

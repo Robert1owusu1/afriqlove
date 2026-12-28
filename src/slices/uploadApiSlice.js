@@ -11,17 +11,9 @@ export const uploadApiSlice = apiSlice.injectEndpoints({
       }),
     }),
     
-    // Delete product image
-    deleteImage: builder.mutation({
-      query: (filename) => ({
-        url: `/api/upload/${filename}`,
-        method: 'DELETE',
-      }),
-    }),
   }),
 });
 
 export const { 
   useUploadImageMutation, 
-  useDeleteImageMutation 
 } = uploadApiSlice;

@@ -41,8 +41,8 @@ export default function ProductsPage() {
     { name: 'Best kente', cell: (product) => (product.featured ? 'Yes' : 'No') },
     { name: 'Change', cell: (product) => (
       <div className="flex gap-4">
-        <button type="button" onClick={() => setEditing(product)} className="text-link min-h-11" aria-label={`Edit ${product.title}`}>Edit</button>
-        <button type="button" onClick={() => setDeleting(product)} className="text-link min-h-11" aria-label={`Delete ${product.title}`}>Delete</button>
+        <button type="button" onClick={() => setEditing(product)} className="text-link min-h-11 min-w-11" aria-label={`Edit ${product.title}`}>Edit</button>
+        <button type="button" onClick={() => setDeleting(product)} className="text-link min-h-11 min-w-11" aria-label={`Delete ${product.title}`}>Delete</button>
       </div>
     ) },
   ];
@@ -54,6 +54,7 @@ export default function ProductsPage() {
       </AdminTitle>
       <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products" aria-label="Search products" className="field mb-5 sm:max-w-sm" />
       <AdminList label="Products" query={query} rows={rows} columns={columns} empty={search ? 'No product matches' : 'No products yet. Add your first cloth.'} />
+      {products.length === 500 && <p className="mt-4 text-muted">Only the latest 500 products are listed.</p>}
       {editing && <ProductFormModal product={editing.id ? editing : null} categories={categories} onClose={() => setEditing(null)} />}
       {deleting && <ConfirmDialog title="Delete this product?" confirmLabel="Delete product" busy={removing} onConfirm={confirmDelete} onClose={() => setDeleting(null)}>{deleting.title} will leave the shop for good. Old orders keep their details.</ConfirmDialog>}
     </>

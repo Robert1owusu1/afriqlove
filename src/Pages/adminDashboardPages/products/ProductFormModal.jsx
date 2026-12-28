@@ -76,8 +76,9 @@ export default function ProductFormModal({ product, categories, onClose }) {
       price: Number(form.price),
       originalPrice: amount(form.originalPrice),
       category: form.category.trim(),
-      sizes: toList(form.sizes),
-      colors: toList(form.colors),
+      // Sent only when changed, so an option with a comma in its name is not split by another edit.
+      ...(product && form.sizes === (product.sizes ?? []).join(', ') ? {} : { sizes: toList(form.sizes) }),
+      ...(product && form.colors === (product.colors ?? []).join(', ') ? {} : { colors: toList(form.colors) }),
       material: form.material.trim() || null,
       tag: form.tag.trim() || null,
       isCustomizable: form.isCustomizable,
@@ -93,7 +94,7 @@ export default function ProductFormModal({ product, categories, onClose }) {
   };
 
   return (
-    <Dialog title={product ? 'Edit product' : 'Add product'} onClose={onClose} wide>
+    <Dialog title={product ? 'Edit product' : 'Add product'} onClose={onClose} wide form>
       <form onSubmit={save} noValidate className="grid gap-5 sm:grid-cols-2">
         {errors.form && <p role="alert" className="rounded-md bg-danger-soft p-4 font-semibold sm:col-span-2">{errors.form}</p>}
         <div className="sm:col-span-2">

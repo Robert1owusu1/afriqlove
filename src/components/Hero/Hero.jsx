@@ -38,6 +38,8 @@ export default function Hero() {
               role="group"
               aria-roledescription="slide"
               aria-label={`${index + 1} of ${SLIDES.length}`}
+              // A slide must not leave while someone is on its button.
+              onFocus={() => setPlaying(false)}
               inert={!shown}
               className={`col-start-1 row-start-1 grid items-center transition-opacity duration-700 sm:grid-cols-2 ${shown ? 'opacity-100' : 'opacity-0'}`}
             >

@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom';
-import { lineKey } from '../../cart';
 import { useCart } from '../../Context/CartContext';
 import useQuote from '../../hooks/useQuote';
 import { cedis } from '../../money';
@@ -22,19 +21,18 @@ export default function CartDrawer({ onClose }) {
       ) : (
         <div className="flex min-h-full flex-col">
           <ul className="flex-1">
-            {cartItems.map((item) => {
-              const key = lineKey(item);
+            {cartItems.map((item, index) => {
               const options = [item.size, item.color].filter(Boolean).join(', ');
               return (
-                <li key={key} className="flex gap-3 border-b py-4 first:pt-0">
+                <li key={index} className="flex gap-3 border-b py-4 first:pt-0">
                   <ProductImage src={item.img} alt="" className="h-24 w-18 shrink-0 rounded-md" />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold leading-snug">{item.title}</p>
                     {options && <p className="text-sm text-muted">{options}</p>}
                     <p className="text-sm">{cedis(item.price)}</p>
                     <div className="mt-1 flex items-center gap-3">
-                      <Quantity value={item.quantity} onChange={(value) => updateQuantity(key, value)} name={item.title} />
-                      <button type="button" onClick={() => removeItem(key)} className="text-link min-h-11" aria-label={`Remove ${item.title}`}>Remove</button>
+                      <Quantity value={item.quantity} onChange={(value) => updateQuantity(index, value)} name={item.title} />
+                      <button type="button" onClick={() => removeItem(index)} className="text-link min-h-11" aria-label={`Remove ${item.title}`}>Remove</button>
                     </div>
                   </div>
                 </li>

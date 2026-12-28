@@ -1,7 +1,7 @@
 // The rules behind the cart, prices, filters, forms and sales numbers.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cartReducer, lineKey, needsChoice, readCart, toCartItem, toOrderItems } from '../src/cart.js';
+import { cartReducer, needsChoice, readCart, toCartItem, toOrderItems } from '../src/cart.js';
 import { toCsv } from '../src/csv.js';
 import { cleanPhone, isGhanaPhone, REGIONS } from '../src/ghana.js';
 import { cedis } from '../src/money.js';
@@ -21,11 +21,21 @@ test('a product from the shop can be added, and the same choice adds up', () => 
 
 test('another colour of the same cloth is changed and removed on its own', () => {
   const both = add(add([], { ...cloth, size: '6 yards', color: 'Gold' }), { ...cloth, size: '6 yards', color: 'Green' });
-  const key = lineKey(both[0]);
-  assert.deepEqual(cartReducer(both, { type: 'quantity', key, quantity: 5 }).map((item) => item.quantity), [5, 1]);
-  assert.deepEqual(cartReducer(both, { type: 'remove', key }).map((item) => item.color), ['Green']);
-  const joined = cartReducer(both, { type: 'color', key, color: 'Green' });
-  assert.deepEqual(joined.map((item) => [item.color, item.quantity]), [['Green', 2]]);
+  assert.deepEqual(cartReducer(both, { type: 'quantity', index: 0, quantity: 5 }).map((item) => item.quantity), [5, 1]);
+  assert.deepEqual(cartReducer(both, { type: 'remove', index: 0 }).map((item) => item.color), ['Green']);
+  const passing = cartReducer(both, { type: 'color', index: 0, color: 'Green' });
+  assert.deepEqual(passing.map((item) => [item.color, item.quantity]), [['Green', 1], ['Green', 1]]);
+  assert.deepEqual(readCart(JSON.stringify(passing)).map((item) => [item.color, item.quantity]), [['Green', 2]]);
+});
+
+test('a cart follows changes the shop makes to a cloth', () => {
+  const old = readCart(JSON.stringify([{ id: 1, title: 'Cloth', price: 700, quantity: 2, size: '6 yards', color: 'Gold' }]));
+  assert.equal(needsChoice(old[0]), false); // saved without its list of sizes
+  const [fresh] = cartReducer(old, { type: 'refresh', product: cloth });
+  assert.deepEqual([fresh.price, fresh.quantity, fresh.sizes, needsChoice(fresh)], [850, 2, cloth.sizes, true]);
+  const chosen = [toCartItem({ ...cloth, size: '6 yards', color: 'Gold' })];
+  assert.equal(cartReducer(chosen, { type: 'refresh', product: cloth }), chosen);
+  assert.equal(cartReducer(chosen, { type: 'refresh', product: { ...cloth, sizes: ['4 yards', '8 yards'] } })[0].size, null);
 });
 
 test('sizes and colours are never invented', () => {
@@ -68,7 +78,7 @@ test('the shop filters and sorts prices as numbers', () => {
 test('after signing in, people can only be sent to a page of this shop', () => {
   assert.equal(safeRedirect('/checkout'), '/checkout');
   assert.equal(safeRedirect('/profile?section=orders'), '/profile?section=orders');
-  for (const bad of ['https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)', '', null, '/a\n//b']) assert.equal(safeRedirect(bad), '/');
+  for (const bad of ['https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)', '', null, '/a\n//b', '/verify-email', '/login?redirect=/x']) assert.equal(safeRedirect(bad), '/');
 });
 
 test('Ghana phone numbers are accepted the way people type them', () => {
