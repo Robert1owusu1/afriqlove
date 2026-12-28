@@ -1,321 +1,55 @@
-// ResetPassword.jsx - Complete Component
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { RiLockPasswordFill } from 'react-icons/ri';
-import { TiShoppingBag } from 'react-icons/ti';
-import { BiLoaderAlt } from 'react-icons/bi';
-import { FaEye, FaEyeSlash, FaCheckCircle } from 'react-icons/fa';
-import { toast } from 'react-toastify';
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import AuthLayout, { FormProblem } from '../../components/login/AuthLayout';
+import Field from '../../components/ui/Field';
+import { ErrorState, Loading } from '../../components/ui/States';
+import { errorMessage } from '../../errorMessage';
+import { useCheckResetLinkQuery, useResetPasswordMutation } from '../../slices/usersApiSlice';
 
-function PasswordInput({ children, placeholder, value, onChange, error, disabled }) {
-  const [showPassword, setShowPassword] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
+export default function ResetPassword() {
+  const { token } = useParams();
+  const link = useCheckResetLinkQuery(token);
+  const [save, { isLoading, isSuccess }] = useResetPasswordMutation();
+  const [form, setForm] = useState({ password: '', confirmPassword: '' });
+  const [errors, setErrors] = useState({});
 
+  const change = ({ target: { name, value } }) => {
+    setForm({ ...form, [name]: value });
+    setErrors({});
+  };
+  const submit = async (event) => {
+    event.preventDefault();
+    const { elements } = event.currentTarget;
+    const found = form.password.length < 8 ? { password: 'Use at least 8 characters' }
+      : form.password !== form.confirmPassword ? { confirmPassword: 'The two passwords are different' } : {};
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) return elements[first].focus();
+    try {
+      await save({ token, ...form }).unwrap();
+    } catch (error) {
+      setErrors({ form: errorMessage(error, 'Your password was not changed. Please try again.') });
+    }
+  };
+
+  if (isSuccess) {
+    return <AuthLayout title="Your password is changed"><p role="status">You can sign in with your new password now.</p><Link to="/login" className="btn btn-primary mt-5 w-full">Sign in</Link></AuthLayout>;
+  }
+  if (link.isLoading) return <AuthLayout title="Choose a new password"><Loading label="Checking your link" /></AuthLayout>;
+  if (link.error && link.error.status !== 400) {
+    return <AuthLayout title="Choose a new password"><ErrorState title="We could not check your link" message={errorMessage(link.error)} onRetry={link.refetch} /></AuthLayout>;
+  }
+  if (link.error) {
+    return <AuthLayout title="This link no longer works" text="It may be too old, or already used."><Link to="/forgot-password" className="btn btn-primary w-full">Get a new link</Link></AuthLayout>;
+  }
   return (
-    <div className="w-full">
-      <div className={`flex items-center gap-3 w-full relative h-12 border-2 transition-all duration-300 bg-white/5 backdrop-blur-md px-4 py-2 rounded-xl ${
-        error 
-          ? 'border-red-400 bg-red-50/10' 
-          : isFocused 
-            ? 'border-amber-400 bg-white/10' 
-            : 'border-white/20 hover:border-white/30'
-      }`}>
-        <div className="text-xl text-white/80">
-          {children}
-        </div>
-        <input  
-          type={showPassword ? "text" : "password"}
-          placeholder={placeholder}
-          value={value}
-          onChange={onChange}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          disabled={disabled}
-          className="bg-transparent outline-hidden text-white placeholder:text-white/50 w-full disabled:opacity-50"
-        />
-        <button
-          type="button"
-          onClick={() => setShowPassword(!showPassword)}
-          className="text-white/60 hover:text-white transition-colors p-1"
-        >
-          {showPassword ? <FaEyeSlash /> : <FaEye />}
-        </button>
-      </div>
-      {error && (
-        <p className="text-red-400 text-sm mt-1">{error}</p>
-      )}
-    </div>
+    <AuthLayout title="Choose a new password">
+      <form onSubmit={submit} noValidate className="space-y-5">
+        <FormProblem>{errors.form}</FormProblem>
+        <Field label="New password" name="password" type="password" autoComplete="new-password" hint="At least 8 characters." value={form.password} onChange={change} error={errors.password} />
+        <Field label="New password again" name="confirmPassword" type="password" autoComplete="new-password" value={form.confirmPassword} onChange={change} error={errors.confirmPassword} />
+        <button type="submit" disabled={isLoading} className="btn btn-primary w-full text-lg">{isLoading ? 'Saving…' : 'Save new password'}</button>
+      </form>
+    </AuthLayout>
   );
 }
-
-const ResetPassword = () => {
-  const { token } = useParams();
-  const navigate = useNavigate();
-
-  const [formData, setFormData] = useState({
-    password: '',
-    confirmPassword: ''
-  });
-  
-  const [errors, setErrors] = useState({});
-  const [isLoading, setIsLoading] = useState(false);
-  const [isValidating, setIsValidating] = useState(true);
-  const [isTokenValid, setIsTokenValid] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-
-  // Validate token on mount
-  useEffect(() => {
-    const validateToken = async () => {
-      try {
-        const response = await fetch(`/api/users/reset-password/${token}`, {
-          method: 'GET',
-        });
-
-        if (response.ok) {
-          setIsTokenValid(true);
-        } else {
-          const data = await response.json();
-          toast.error(data.message || 'Invalid or expired reset link');
-          setTimeout(() => navigate('/forgot-password'), 3000);
-        }
-      } catch {
-        toast.error('Failed to validate reset link');
-        setTimeout(() => navigate('/forgot-password'), 3000);
-      } finally {
-        setIsValidating(false);
-      }
-    };
-
-    if (token) {
-      validateToken();
-    } else {
-      navigate('/forgot-password');
-    }
-  }, [token, navigate]);
-
-  const validateForm = () => {
-    const newErrors = {};
-    
-    if (!formData.password) {
-      newErrors.password = 'Password is required';
-    } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
-    } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(formData.password)) {
-      newErrors.password = 'Password must contain uppercase, lowercase, and number';
-    }
-    
-    if (!formData.confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your password';
-    } else if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
-    }
-    
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleInputChange = (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: '' }));
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    if (!validateForm()) return;
-    
-    setIsLoading(true);
-
-    try {
-      const response = await fetch(`/api/users/reset-password/${token}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          password: formData.password,
-          confirmPassword: formData.confirmPassword
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to reset password');
-      }
-
-      setIsSuccess(true);
-      toast.success('Password reset successful!');
-      
-      setTimeout(() => {
-        navigate('/login');
-      }, 3000);
-    } catch (err) {
-      toast.error(err.message);
-      setErrors({ submit: err.message });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  if (isValidating) {
-    return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-900 via-purple-900 to-slate-800">
-        <div className="text-center">
-          <BiLoaderAlt className="w-12 h-12 animate-spin text-amber-400 mx-auto mb-4" />
-          <p className="text-white/70">Validating reset link...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isTokenValid) {
-    return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-900 via-purple-900 to-slate-800 px-4">
-        <div className="text-center">
-          <div className="p-4 bg-red-500/20 rounded-full inline-block mb-4">
-            <span className="text-red-400 text-5xl">⚠️</span>
-          </div>
-          <h2 className="text-2xl font-bold text-white mb-3">Invalid Reset Link</h2>
-          <p className="text-white/70 mb-6">This password reset link is invalid or has expired.</p>
-          <Link
-            to="/forgot-password"
-            className="inline-block bg-linear-to-r from-amber-500 to-orange-500 text-white font-semibold py-3 px-6 rounded-xl hover:from-amber-600 hover:to-orange-600 transition-all"
-          >
-            Request New Link
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-900 via-purple-900 to-slate-800 bg-size-[400%_400%] animate-gradient-cycle px-4">
-      <div className="w-full max-w-md">
-        <div className="bg-linear-to-br from-slate-800/90 to-slate-700/90 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/10 p-8">
-          
-          {/* Logo */}
-          <div className="flex justify-center gap-x-2 items-center mb-8">
-            <div className="p-2 bg-amber-400/20 rounded-xl backdrop-blur-md">
-              <TiShoppingBag className="text-amber-400 text-2xl" />
-            </div>
-            <span className="text-white font-bold text-xl">Branding House</span>
-          </div>
-
-          {!isSuccess ? (
-            <>
-              {/* Header */}
-              <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold text-white mb-2">
-                  Reset Password
-                </h1>
-                <p className="text-white/70 text-base">
-                  Enter your new password below
-                </p>
-              </div>
-
-              {/* Form */}
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">
-                    New Password <span className="text-red-400">*</span>
-                  </label>
-                  <PasswordInput
-                    placeholder="Enter new password"
-                    value={formData.password}
-                    onChange={(e) => handleInputChange('password', e.target.value)}
-                    error={errors.password}
-                    disabled={isLoading}
-                  >
-                    <RiLockPasswordFill />
-                  </PasswordInput>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">
-                    Confirm Password <span className="text-red-400">*</span>
-                  </label>
-                  <PasswordInput
-                    placeholder="Confirm new password"
-                    value={formData.confirmPassword}
-                    onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
-                    error={errors.confirmPassword}
-                    disabled={isLoading}
-                  >
-                    <RiLockPasswordFill />
-                  </PasswordInput>
-                </div>
-
-                {/* Password Requirements */}
-                <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-                  <p className="text-white/80 text-sm font-medium mb-2">Password must contain:</p>
-                  <ul className="space-y-1 text-white/60 text-xs">
-                    <li>✓ At least 8 characters</li>
-                    <li>✓ One uppercase letter</li>
-                    <li>✓ One lowercase letter</li>
-                    <li>✓ One number</li>
-                  </ul>
-                </div>
-
-                {/* Submit Error */}
-                {errors.submit && (
-                  <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-3">
-                    <p className="text-red-400 text-sm">{errors.submit}</p>
-                  </div>
-                )}
-
-                {/* Submit Button */}
-                <button
-                  onClick={handleSubmit}
-                  disabled={isLoading}
-                  className="w-full bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
-                >
-                  {isLoading ? (
-                    <>
-                      <BiLoaderAlt className="w-5 h-5 animate-spin" />
-                      Resetting Password...
-                    </>
-                  ) : (
-                    'Reset Password'
-                  )}
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              {/* Success Message */}
-              <div className="text-center">
-                <div className="mb-6 flex justify-center">
-                  <div className="p-4 bg-green-500/20 rounded-full">
-                    <FaCheckCircle className="text-green-400 text-5xl" />
-                  </div>
-                </div>
-                
-                <h2 className="text-2xl font-bold text-white mb-3">
-                  Password Reset Successful!
-                </h2>
-                
-                <p className="text-white/80 mb-6">
-                  Your password has been changed successfully.
-                  <br />
-                  Redirecting to login...
-                </p>
-
-                <Link
-                  to="/login"
-                  className="inline-block bg-linear-to-r from-amber-500 to-orange-500 text-white font-semibold py-3 px-6 rounded-xl hover:from-amber-600 hover:to-orange-600 transition-all"
-                >
-                  Go to Login
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default ResetPassword;

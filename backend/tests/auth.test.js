@@ -32,6 +32,19 @@ test('passwords are hashed at full strength outside tests', async () => {
   assert.deepEqual(['production', 'development', undefined].map(bcryptRounds), [12, 12, 12]);
 });
 
+test('the sign-in page is told which social logins work, and nothing else', async () => {
+  const { status, json } = await app.client().get('/api/auth/providers');
+  assert.equal(status, 200);
+  assert.deepEqual(json, { google: true, facebook: false });
+});
+
+test('emails carry the shop name and phone number', async () => {
+  await signUp('brand@example.com');
+  const { subject, html, text } = app.emails.at(-1);
+  for (const part of [subject, html, text]) assert.match(part, /Afriqlove Kente Palace/);
+  for (const part of [html, text]) assert.match(part, /0592197442/);
+});
+
 test('names are escaped in emails', async () => {
   await signUp('escape@example.com');
   assert.match(app.emails.at(-1).html, /&lt;b&gt;Ama/);

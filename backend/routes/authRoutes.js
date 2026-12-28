@@ -9,6 +9,8 @@ const SCOPES = { google: ['profile', 'email'], facebook: ['email', 'public_profi
 
 export default (limiters) => {
   const router = express.Router();
+  // Lets the sign-in page show only the buttons that work. Says yes or no, nothing secret.
+  router.get('/providers', (req, res) => res.json(enabledProviders));
   router.use(limiters.oauth);
 
   for (const [provider, scope] of Object.entries(SCOPES)) {

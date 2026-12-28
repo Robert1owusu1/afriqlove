@@ -1,587 +1,170 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { FaUser, FaShoppingBag, FaPalette, FaHeart, FaMapMarkerAlt, FaCreditCard, FaCog, FaQuestionCircle, FaSignInAlt, FaSignOutAlt, FaCamera, FaEdit, FaTrash } from 'react-icons/fa';
-import { IoMdSearch } from "react-icons/io";
-import { BiLoaderAlt } from "react-icons/bi";
-import { useSelector, useDispatch } from 'react-redux';
-import { useLogoutMutation, useUpdateProfileMutation } from '../../slices/usersApiSlice';
-import { useUploadProfilePictureMutation, useDeleteProfilePictureMutation } from '../../slices/profileApiSlice';
-import { logout, setCredentials } from '../../slices/authSlice';
-import AccountSecurity from '../../components/AccountSecurity/AccountSecurity';
+import { useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link, useSearchParams } from 'react-router-dom';
+import { FaUser } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import AccountSecurity from '../../components/AccountSecurity/AccountSecurity';
+import { ConfirmDialog } from '../../components/ui/Dialog';
+import Field from '../../components/ui/Field';
+import { errorMessage } from '../../errorMessage';
+import { REGIONS } from '../../ghana';
+import useLogout from '../../hooks/useLogout';
+import usePageTitle from '../../hooks/usePageTitle';
+import { cedis } from '../../money';
+import { showDate } from '../../orderStatus';
+import { setCredentials } from '../../slices/authSlice';
 import { useGetMyOrdersQuery } from '../../slices/ordersApiSlice';
+import { useDeleteProfilePictureMutation, useUploadProfilePictureMutation } from '../../slices/profileApiSlice';
+import { useUpdateProfileMutation } from '../../slices/usersApiSlice';
+import Orders from './Orders';
 
-const ProfilePictureUpload = ({ userInfo, avatar }) => {
-  const dispatch = useDispatch();
-  const fileInputRef = useRef(null);
-  const [isUploading, setIsUploading] = useState(false);
-  
-  const [uploadProfilePicture] = useUploadProfilePictureMutation();
-  const [deleteProfilePicture] = useDeleteProfilePictureMutation();
+const SECTIONS = { overview: 'Overview', orders: 'Orders', settings: 'Settings' };
+const PICTURE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
-  const handleFileSelect = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
-      toast.error('Please upload a valid image file (JPG, PNG, GIF, or WEBP)');
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image size must be less than 5MB');
-      return;
-    }
-
-    setIsUploading(true);
-
-    try {
-      const formData = new FormData();
-      formData.append('profilePicture', file);
-
-      const result = await uploadProfilePicture(formData).unwrap();
-      
-      dispatch(setCredentials({
-        ...userInfo,
-        profilePicture: result.profilePicture
-      }));
-
-      toast.success('Profile picture updated successfully!');
-    } catch (error) {
-      toast.error(error?.data?.message || 'Failed to upload profile picture');
-    } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-    }
-  };
-
-  const handleDeletePicture = async () => {
-    if (!userInfo.profilePicture) {
-      toast.info('No profile picture to delete');
-      return;
-    }
-
-    if (!window.confirm('Are you sure you want to delete your profile picture?')) {
-      return;
-    }
-
-    setIsUploading(true);
-
-    try {
-      await deleteProfilePicture().unwrap();
-      
-      dispatch(setCredentials({
-        ...userInfo,
-        profilePicture: null
-      }));
-
-      toast.success('Profile picture deleted successfully');
-    } catch (error) {
-      toast.error(error?.data?.message || 'Failed to delete profile picture');
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const profilePictureUrl = avatar 
-    ? (avatar.startsWith('http') 
-        ? avatar 
-        : `${window.location.origin}${avatar}`)
-    : null;
-
+const Avatar = ({ src, size }) => {
+  const [failed, setFailed] = useState(null);
   return (
-    <div className="relative group">
-      <div className="w-16 h-16 rounded-full border-4 border-white/20 overflow-hidden bg-white/10 flex items-center justify-center relative">
-        {isUploading ? (
-          <BiLoaderAlt className="text-white text-2xl animate-spin" />
-        ) : profilePictureUrl ? (
-          <img 
-            src={profilePictureUrl} 
-            alt="Profile"
-            className="w-full h-full object-cover"
-            onError={(e) => {
-              e.target.onerror = null;
-              e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"%3E%3Cpath d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/%3E%3C/svg%3E';
-            }}
-          />
-        ) : (
-          <FaUser className="text-white text-2xl" />
-        )}
-      </div>
+    <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gold text-coal ${size}`}>
+      {src && failed !== src ? <img src={src} alt="" onError={() => setFailed(src)} className="size-full object-cover" /> : <FaUser size={26} aria-hidden="true" />}
+    </span>
+  );
+};
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-        onChange={handleFileSelect}
-        className="hidden"
-        disabled={isUploading}
-      />
+const Picture = ({ user }) => {
+  const dispatch = useDispatch();
+  const input = useRef(null);
+  const [asking, setAsking] = useState(false);
+  const [upload, { isLoading: uploading }] = useUploadProfilePictureMutation();
+  const [remove, { isLoading: removing }] = useDeleteProfilePictureMutation();
 
-      <div className="absolute -bottom-1 -right-1 flex gap-1">
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          disabled={isUploading}
-          className="bg-primary text-white p-1.5 rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-          type="button"
-          aria-label="Upload profile picture"
-          title="Upload profile picture"
-        >
-          <FaCamera className="text-xs" />
-        </button>
-
-        {userInfo.profilePicture && (
-          <button
-            onClick={handleDeletePicture}
-            disabled={isUploading}
-            className="bg-red-500 text-white p-1.5 rounded-full hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-            type="button"
-            aria-label="Delete profile picture"
-            title="Delete profile picture"
-          >
-            <FaTrash className="text-xs" />
-          </button>
-        )}
-      </div>
+  const choose = async ({ target }) => {
+    const [file] = target.files;
+    target.value = '';
+    if (!file) return;
+    if (!PICTURE_TYPES.includes(file.type)) return toast.error('Choose a JPG, PNG, WebP or GIF picture');
+    if (file.size > 5 * 1024 * 1024) return toast.error('Choose a picture smaller than 5 MB');
+    const body = new FormData();
+    body.append('profilePicture', file);
+    try {
+      const { profilePicture } = await upload(body).unwrap();
+      dispatch(setCredentials({ ...user, profilePicture }));
+      toast.success('Picture saved');
+    } catch (error) {
+      toast.error(errorMessage(error, 'The picture was not saved. Please try again.'));
+    }
+  };
+  const removePicture = async () => {
+    try {
+      await remove().unwrap();
+      dispatch(setCredentials({ ...user, profilePicture: null }));
+      toast.success('Picture removed');
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+    setAsking(false);
+  };
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-4">
+      <Avatar src={user.profilePicture} size="size-20" />
+      <input ref={input} type="file" accept={PICTURE_TYPES.join(',')} onChange={choose} className="hidden" aria-label="Choose a picture" />
+      <button type="button" onClick={() => input.current.click()} disabled={uploading} className="btn btn-outline">{uploading ? 'Saving…' : 'Change picture'}</button>
+      {user.profilePicture && <button type="button" onClick={() => setAsking(true)} className="text-link min-h-11">Remove</button>}
+      {asking && <ConfirmDialog title="Remove your picture?" confirmLabel="Remove picture" busy={removing} onConfirm={removePicture} onClose={() => setAsking(false)}>You can add another one later.</ConfirmDialog>}
     </div>
   );
 };
 
-const CustomerProfile = () => {
-  const [activeSection, setActiveSection] = useState('dashboard');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isEditing, setIsEditing] = useState(false);
-
-  const navigate = useNavigate();
+const Settings = ({ user }) => {
   const dispatch = useDispatch();
-  
-  const { userInfo } = useSelector((state) => state.auth);
-
-  const [logoutApiCall, { isLoading: isLoggingOut }] = useLogoutMutation();
-  const [updateProfile, { isLoading: loadingUpdateProfile }] = useUpdateProfileMutation();
-  
-  const { data: myOrders, isLoading: loadingMyOrders, error: ordersError } = useGetMyOrdersQuery();
-
-  useEffect(() => {
-    if (!userInfo) {
-      navigate('/login?redirect=/profile');
-    }
-  }, [userInfo, navigate]);
-
-  const submitHandler = async (e) => {
-    e.preventDefault();
-
+  const [updateProfile, { isLoading }] = useUpdateProfileMutation();
+  const save = async (event) => {
+    event.preventDefault();
     try {
-      const fields = Object.fromEntries(new FormData(e.currentTarget));
-      dispatch(setCredentials(await updateProfile(fields).unwrap()));
-      toast.success('Profile updated successfully');
-      setIsEditing(false);
-    } catch (err) {
-      toast.error(err?.data?.message || 'Failed to update profile');
+      dispatch(setCredentials(await updateProfile(Object.fromEntries(new FormData(event.currentTarget))).unwrap()));
+      toast.success('Your details are saved');
+    } catch (error) {
+      toast.error(errorMessage(error, 'Your details were not saved. Please try again.'));
     }
   };
-
-  const logoutHandler = async () => {
-    try {
-      await logoutApiCall().unwrap();
-      dispatch(logout());
-      toast.success('Logged out successfully');
-      navigate('/');
-    } catch {
-      dispatch(logout());
-      navigate('/');
-    }
-  };
-
-  if (!userInfo) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-8 shadow-lg text-center max-w-md mx-4">
-          <FaSignInAlt className="text-6xl text-primary mx-auto mb-6" />
-          <h2 className="text-2xl font-bold mb-4 text-gray-900 dark:text-white">
-            Authentication Required
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
-            You need to be logged in to access your profile. Please sign in to continue.
-          </p>
-          <div className="space-y-4">
-            <Link 
-              to="/login?redirect=/profile"
-              className="block w-full bg-primary text-white py-3 px-6 rounded-lg hover:bg-primary/90 transition-colors font-semibold"
-            >
-              Sign In
-            </Link>
-            <Link 
-              to="/register?redirect=/profile"
-              className="block w-full border border-primary text-primary py-3 px-6 rounded-lg hover:bg-primary/10 transition-colors font-semibold"
-            >
-              Create Account
-            </Link>
-            <Link 
-              to="/"
-              className="block text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
-            >
-              Return to Home
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const customerData = {
-    name: `${userInfo.firstName || ''} ${userInfo.lastName || ''}`.trim() || userInfo.name || userInfo.email.split('@')[0],
-    email: userInfo.email,
-    avatar: userInfo.profilePicture || userInfo.avatar || null,
-    memberSince: userInfo.createdAt ? new Date(userInfo.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Recently',
-    totalOrders: myOrders?.length ?? 0,
-    totalSpent: (myOrders ?? []).filter((order) => order.paymentStatus === 'paid').reduce((sum, order) => sum + Number(order.totalAmount), 0),
-    favoriteDesigns: userInfo.favoriteDesigns || 0,
-    role: userInfo.role || 'customer',
-    isAdmin: userInfo.isAdmin || userInfo.role === 'admin'
-  };
-
-  const menuItems = [
-    { id: 'dashboard', name: 'Dashboard', icon: FaUser },
-    { id: 'orders', name: 'Order History', icon: FaShoppingBag },
-    { id: 'designs', name: 'My Designs', icon: FaPalette },
-    { id: 'favorites', name: 'Favorites', icon: FaHeart },
-    { id: 'addresses', name: 'Address Book', icon: FaMapMarkerAlt },
-    { id: 'payment', name: 'Payment Methods', icon: FaCreditCard },
-    { id: 'settings', name: 'Account Settings', icon: FaCog },
-    { id: 'help', name: 'Help & Support', icon: FaQuestionCircle }
-  ];
-
-  const renderDashboard = () => (
+  return (
     <div className="space-y-6">
-      <div className="bg-linear-to-r from-primary to-secondary rounded-xl p-6 text-white">
-        <div className="flex justify-between items-start">
-          <div>
-            <h2 className="text-2xl font-bold mb-2">Welcome back, {customerData.name}!</h2>
-            <p className="opacity-90">Member since {customerData.memberSince}</p>
-            {customerData.isAdmin && (
-              <div className="mt-2">
-                <span className="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
-                  Admin Account
-                </span>
-              </div>
-            )}
-          </div>
-          <button
-            onClick={logoutHandler}
-            disabled={isLoggingOut}
-            className="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
-            type="button"
-          >
-            {isLoggingOut ? <BiLoaderAlt className="animate-spin" /> : <FaSignOutAlt />}
-            {isLoggingOut ? 'Signing out...' : 'Sign Out'}
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 dark:text-gray-400">Total Orders</p>
-              <p className="text-2xl font-bold text-primary">{customerData.totalOrders}</p>
-            </div>
-            <FaShoppingBag className="text-3xl text-primary/70" />
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 dark:text-gray-400">Total Spent</p>
-              <p className="text-2xl font-bold text-secondary">GH₵ {customerData.totalSpent.toFixed(2)}</p>
-            </div>
-            <FaCreditCard className="text-3xl text-secondary/70" />
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 dark:text-gray-400">Saved Designs</p>
-              <p className="text-2xl font-bold text-green-500">{customerData.favoriteDesigns}</p>
-            </div>
-            <FaPalette className="text-3xl text-green-500/70" />
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-md">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xl font-semibold">Recent Orders</h3>
-          {customerData.totalOrders > 0 && (
-            <button onClick={() => setActiveSection('orders')} className="text-primary hover:underline" type="button">
-              View All
-            </button>
-          )}
-        </div>
-        
-        <div className="text-center py-8">
-          <FaShoppingBag className="text-4xl text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h4 className="text-lg font-semibold text-gray-600 dark:text-gray-400 mb-2">
-            {customerData.totalOrders === 0 ? 'No orders yet' : 'No recent orders to display'}
-          </h4>
-          <p className="text-gray-500 dark:text-gray-500 mb-4">
-            {customerData.totalOrders === 0 ? 'Start shopping to see your orders here' : 'Your order history will appear here when available'}
-          </p>
-          <Link to="/products" className="inline-flex items-center gap-2 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary/90 transition-colors">
-            <FaShoppingBag />
-            {customerData.totalOrders === 0 ? 'Start Shopping' : 'Browse Products'}
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-
-  const renderOrders = () => {
-    if (loadingMyOrders) {
-      return (
-        <div className="flex flex-col items-center justify-center py-20">
-          <BiLoaderAlt className="animate-spin text-4xl text-primary mb-4" />
-          <p className="text-gray-600 dark:text-gray-400">Loading your orders...</p>
-        </div>
-      );
-    }
-
-    if (ordersError) {
-      return (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6">
-          <h3 className="text-lg font-semibold text-red-800 dark:text-red-200 mb-2">Failed to load orders</h3>
-          <p className="text-red-700 dark:text-red-300">
-            {ordersError?.data?.message || ordersError?.message || 'An error occurred while fetching your orders'}
-          </p>
-        </div>
-      );
-    }
-
-    if (!myOrders || myOrders.length === 0) {
-      return (
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-12 shadow-md text-center">
-          <FaShoppingBag className="text-6xl text-gray-300 dark:text-gray-600 mx-auto mb-6" />
-          <h3 className="text-2xl font-semibold text-gray-600 dark:text-gray-400 mb-4">No orders found</h3>
-          <p className="text-gray-500 dark:text-gray-500 mb-6 max-w-md mx-auto">
-            You haven't placed any orders yet. Start shopping to see your order history here.
-          </p>
-          <Link to="/products" className="inline-flex items-center gap-2 bg-primary text-white px-8 py-3 rounded-lg hover:bg-primary/90 transition-colors font-semibold">
-            <FaShoppingBag />
-            Browse Products
-          </Link>
-        </div>
-      );
-    }
-
-    const filteredOrders = searchQuery
-      ? myOrders.filter(order => order.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()))
-      : myOrders;
-
-    return (
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <h2 className="text-2xl font-bold">Order History</h2>
-          <div className="relative w-full sm:w-64">
-            <input
-              type="text"
-              placeholder="Search orders..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-hidden focus:border-primary"
-            />
-            <IoMdSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-          </div>
-        </div>
-
-        {filteredOrders.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-600 dark:text-gray-400">No orders match your search</p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {filteredOrders.map((order) => (
-              <div key={order.id} className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-md hover:shadow-lg transition-shadow">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Order ID</p>
-                    <p className="font-mono font-bold text-gray-900 dark:text-white">{order.orderNumber}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Date</p>
-                    <p className="text-gray-900 dark:text-white">
-                      {new Date(order.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Total</p>
-                    <p className="text-xl font-bold text-primary">GH₵ {Number(order.totalAmount).toFixed(2)}</p>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">Status</p>
-                  <div className="flex gap-2">
-                    {order.paymentStatus === 'paid' && (
-                      <span className="inline-block px-3 py-1 bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 rounded-full text-xs font-medium">
-                        ✓ Paid
-                      </span>
-                    )}
-                    {order.paymentStatus !== 'paid' && (
-                      <span className="inline-block px-3 py-1 bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400 rounded-full text-xs font-medium">
-                        Pending Payment
-                      </span>
-                    )}
-                    {order.orderStatus === 'delivered' && (
-                      <span className="inline-block px-3 py-1 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 rounded-full text-xs font-medium">
-                        ✓ Delivered
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const renderSettings = () => (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold">Account Settings</h2>
-      
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-md">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold">Profile Information</h3>
-          <button onClick={() => setIsEditing(!isEditing)} className="text-primary hover:text-primary/80 transition-colors flex items-center gap-2" type="button">
-            <FaEdit className="text-sm" />
-            {isEditing ? 'Cancel' : 'Edit'}
-          </button>
-        </div>
-        
-        {!isEditing ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Name</label>
-              <p className="text-gray-900 dark:text-gray-100">{customerData.name}</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
-              <p className="text-gray-900 dark:text-gray-100">{userInfo.email}</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone</label>
-              <p className="text-gray-900 dark:text-gray-100">{userInfo.phone || 'Not provided'}</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Account Type</label>
-              <p className="text-gray-900 dark:text-gray-100 capitalize">{userInfo.role || 'Customer'}</p>
-            </div>
-          </div>
-        ) : (
-          <form onSubmit={submitHandler} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">First name *</label>
-                <input id="firstName" name="firstName" defaultValue={userInfo.firstName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:border-primary" required />
-              </div>
-              <div>
-                <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Last name</label>
-                <input id="lastName" name="lastName" defaultValue={userInfo.lastName || ''} maxLength={50} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:border-primary" />
-              </div>
-              <div>
-                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Phone</label>
-                <input id="phone" name="phone" defaultValue={userInfo.phone || ''} maxLength={20} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:border-primary" />
-              </div>
-            </div>
-            
-            <div className="flex gap-4 pt-4">
-              <button type="submit" disabled={loadingUpdateProfile} className="flex-1 bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary/90 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-                {loadingUpdateProfile ? <><BiLoaderAlt className="animate-spin" />Updating...</> : 'Save Changes'}
-              </button>
-              <button type="button" onClick={() => { setIsEditing(false); }} className="flex-1 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 px-6 py-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-semibold">
-                Cancel
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
+      <h2 className="text-3xl">Settings</h2>
+      <section className="panel p-5 sm:p-6">
+        <h3 className="mb-4 text-lg font-semibold">Your details</h3>
+        <Picture user={user} />
+        <p className="mb-5 text-muted">We fill these in for you at checkout.</p>
+        <form onSubmit={save} className="grid gap-5 sm:grid-cols-2">
+          <Field required label="First name" name="firstName" defaultValue={user.firstName ?? ''} maxLength={50} autoComplete="given-name" />
+          <Field label="Last name" name="lastName" defaultValue={user.lastName ?? ''} maxLength={50} autoComplete="family-name" />
+          <Field label="Phone" name="phone" type="tel" defaultValue={user.phone ?? ''} maxLength={20} autoComplete="tel" />
+          <Field label="Address" name="address" defaultValue={user.address ?? ''} maxLength={255} autoComplete="street-address" />
+          <Field label="Town or city" name="city" defaultValue={user.city ?? ''} maxLength={100} autoComplete="address-level2" />
+          <Field label="Region" name="state" as="select" defaultValue={user.state ?? ''} autoComplete="address-level1">
+            <option value="">Choose</option>
+            {[...new Set([...REGIONS, ...(user.state ? [user.state] : [])])].map((region) => <option key={region}>{region}</option>)}
+          </Field>
+          <button type="submit" disabled={isLoading} className="btn btn-primary sm:col-span-2 sm:justify-self-start">{isLoading ? 'Saving…' : 'Save details'}</button>
+        </form>
+      </section>
       <AccountSecurity />
     </div>
   );
+};
 
-  const renderContent = () => {
-    switch (activeSection) {
-      case 'dashboard': return renderDashboard();
-      case 'orders': return renderOrders();
-      case 'settings': return renderSettings();
-      default: return <div className="bg-white dark:bg-gray-800 rounded-lg p-8 shadow-md text-center"><p className="text-gray-600 dark:text-gray-400">Section coming soon</p></div>;
-    }
-  };
-
+const Overview = ({ user, onSeeOrders }) => {
+  const { data: orders } = useGetMyOrdersQuery();
+  const paid = (orders ?? []).filter((order) => order.paymentStatus === 'paid');
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
-      <div className="bg-white dark:bg-gray-800 shadow-xs">
-        <div className="container mx-auto px-4 py-3">
-          <nav className="text-sm">
-            <span className="text-gray-600 dark:text-gray-400">Home</span>
-            <span className="mx-2 text-gray-400">/</span>
-            <span className="text-primary font-medium">My Account</span>
-          </nav>
-        </div>
+    <div>
+      {!user.isEmailVerified && (
+        <p className="mb-6 border-l-4 border-gold bg-sunk p-4">Your email is not confirmed yet. <Link to="/verify-email?redirect=/profile" className="text-link">Confirm it now</Link></p>
+      )}
+      <dl className="grid grid-cols-2 gap-4">
+        {[['Orders', orders ? orders.length : '–'], ['Paid so far', orders ? cedis(paid.reduce((sum, order) => sum + Number(order.totalAmount), 0)) : '–']].map(([name, value]) => (
+          <div key={name} className="border-t-4 border-gold pt-3"><dt className="text-muted">{name}</dt><dd className="font-display text-2xl sm:text-3xl">{value}</dd></div>
+        ))}
+      </dl>
+      <div className="mb-4 mt-9 flex flex-wrap items-end justify-between gap-2">
+        <h2 className="text-3xl">Latest orders</h2>
+        {orders?.length > 2 && <button type="button" onClick={onSeeOrders} className="text-link min-h-11">See all {orders.length}</button>}
       </div>
-
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex flex-col lg:flex-row gap-8">
-          <div className="lg:w-1/4">
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden sticky top-24">
-              <div className="p-6 bg-linear-to-r from-primary to-secondary text-white">
-                <div className="flex items-center gap-4">
-                  <ProfilePictureUpload userInfo={userInfo} avatar={customerData.avatar} />
-                  <div>
-                    <h3 className="font-bold text-lg">{customerData.name}</h3>
-                    <p className="text-white/80 text-sm">{customerData.email}</p>
-                  </div>
-                </div>
-              </div>
-
-              <nav className="p-2">
-                {menuItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => setActiveSection(item.id)}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left ${
-                        activeSection === item.id
-                          ? 'bg-primary text-white'
-                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                      }`}
-                      type="button"
-                    >
-                      <Icon className="text-lg" />
-                      <span>{item.name}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            </div>
-          </div>
-
-          <div className="lg:w-3/4">
-            {renderContent()}
-          </div>
-        </div>
-      </div>
-
-      <div className="h-20 sm:hidden"></div>
+      <Orders limit={2} />
     </div>
   );
 };
 
-export default CustomerProfile;
+export default function UserProfile() {
+  const { userInfo: user } = useSelector((state) => state.auth);
+  const [params, setParams] = useSearchParams();
+  const [logOut, leaving] = useLogout();
+  const section = Object.hasOwn(SECTIONS, params.get('section') ?? '') ? params.get('section') : 'overview';
+  const open = (id) => setParams(id === 'overview' ? {} : { section: id });
+  usePageTitle(section === 'orders' ? 'Your orders' : 'Your profile');
+
+  return (
+    <div className="container py-8 sm:py-12">
+      <div className="flex flex-wrap items-center gap-4">
+        <Avatar src={user.profilePicture} size="size-16" />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-4xl">{[user.firstName, user.lastName].filter(Boolean).join(' ')}</h1>
+          <p className="break-words text-muted">{user.email}</p>
+          {user.createdAt && <p className="text-sm text-muted">Customer since {showDate(user.createdAt)}</p>}
+        </div>
+        <div className="flex w-full gap-3 *:flex-1 sm:w-auto">
+          {user.isAdmin && <Link to="/admin" className="btn btn-gold">Manage shop</Link>}
+          <button type="button" onClick={logOut} disabled={leaving} className="btn btn-outline">Sign out</button>
+        </div>
+      </div>
+      <nav aria-label="Profile" className="mb-8 mt-6 flex gap-1 border-b">
+        {Object.entries(SECTIONS).map(([id, name]) => (
+          <button key={id} type="button" onClick={() => open(id)} aria-current={section === id ? 'page' : undefined} className={`min-h-12 flex-1 border-b-3 px-3 font-semibold sm:flex-none sm:px-6 ${section === id ? 'border-gold' : 'border-transparent text-muted'}`}>{name}</button>
+        ))}
+      </nav>
+      <div className="max-w-4xl">
+        {section === 'overview' && <Overview user={user} onSeeOrders={() => open('orders')} />}
+        {section === 'orders' && <><h2 className="mb-5 text-3xl">Your orders</h2><Orders /></>}
+        {section === 'settings' && <Settings user={user} />}
+      </div>
+    </div>
+  );
+}
