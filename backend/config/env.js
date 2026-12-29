@@ -46,7 +46,7 @@ const schema = z
     FRONTEND_URL: required
       .transform((value) => value.split(',').map((origin) => origin.trim()).filter(Boolean))
       .refine((origins) => origins.length > 0 && origins.every(isOrigin),
-        'must be exact origins such as https://shop.example.com, without a trailing slash'),
+        'must be exact origins such as https://your-shop.vercel.app, without a trailing slash'),
 
     // Proxies in front of this server: 1 for Render, 2 when Vercel forwards /api to it.
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
@@ -86,6 +86,11 @@ const schema = z
       ['EMAIL_USER', 'EMAIL_PASSWORD'],
     ]) {
       if (Boolean(env[id]) !== Boolean(env[key])) fail(key, `must be set together with ${id}`);
+    }
+    // Customers must see an address that belongs to the shop, so there is no made-up default.
+    if (env.EMAIL_USER && !env.EMAIL_FROM) fail('EMAIL_FROM', 'is required when EMAIL_USER is set');
+    if (env.EMAIL_FROM && !/^(?:[^<>\r\n]*<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)$/.test(env.EMAIL_FROM)) {
+      fail('EMAIL_FROM', 'must be an email address, or a name and address such as Shop <shop@your-domain>');
     }
   });
 

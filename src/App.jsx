@@ -1,180 +1,75 @@
-import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import AOS from 'aos';
-import "aos/dist/aos.css";
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import CartPage from "./Pages/Cartpage/CartPge.jsx"
-import PrivateRoute from './components/privateRoutes/PivateRoute.jsx';
-import AdminRoute from './components/privateRoutes/AdminRoutes.jsx';
-import Navbar from './components/Navbar/Navbar';
-import BottomNav from './components/Navbar/BottomNav.jsx';
-import Hero from './components/Hero/Hero';
-import Products from './components/Products/Products.jsx';
-import TopProducts from "./components/TopProducts/TopProducts.jsx";
-import Banner from './components/Banner/Banner.jsx';
-import Subscribe from './components/Subscribe/Subscribe.jsx';
-import Testimonials from './components/Testimonials/Testimonials.jsx';
-import Footer from './components/Footer/Footer.jsx';
-import Login from "./components/login/Login.jsx"
-import Register from './components/login/Register.jsx';
-import AllProducts from './Pages/AllProducts/AllProducts.jsx';
-import CheckoutPage from "./Pages/CheckoutPage/checkout.jsx";
-import UserProfile from "./Pages/UserProfile/UserProfile"
-import AdminDashboard from './AdminDashboard/AdminDashboard.jsx';
-import Aboutus from "./Pages/About_Us/AboutsUs";
-import ContactUs from './Pages/About_Us/ContactUs'
-import ProductDetails from './Pages/AllProducts/productDetails.jsx';
-import EmailVerification from './components/EmailVerification/EmailVerification';
-import OAuthCallback from './Pages/Auth/OAuthCallback';
-import ForgotPassword from './Pages/Auth/ForgotPassword.jsx';
-import ResetPassword from './Pages/Auth/ResetPassword.jsx';
+import ErrorBoundary from './components/ErrorBoundary';
+import Layout from './components/Layout';
+import ScrollToTop from './components/ScrollToTop';
+import Trending from './components/Products/Products';
+import TopProducts from './components/TopProducts/TopProducts';
+import AdminRoute from './components/privateRoutes/AdminRoutes';
+import PrivateRoute from './components/privateRoutes/PivateRoute';
+import { Loading } from './components/ui/States';
+import Home from './Pages/Home/Home';
 
-const App = () => {
-  useEffect(() => {
-    AOS.init({
-      offset: 100,
-      duration: 800,
-      easing: "ease-in-sine",
-      delay: 100,
-    });
-    AOS.refresh();
-  }, []);
+// Each of these is downloaded only when somebody opens it.
+const AllProducts = lazy(() => import('./Pages/AllProducts/AllProducts'));
+const ProductDetails = lazy(() => import('./Pages/AllProducts/productDetails'));
+const AboutUs = lazy(() => import('./Pages/About_Us/AboutsUs'));
+const ContactUs = lazy(() => import('./Pages/About_Us/ContactUs'));
+const CartPage = lazy(() => import('./Pages/Cartpage/CartPge'));
+const CheckoutPage = lazy(() => import('./Pages/CheckoutPage/checkout'));
+const UserProfile = lazy(() => import('./Pages/UserProfile/UserProfile'));
+const NotFound = lazy(() => import('./Pages/NotFound'));
+const Login = lazy(() => import('./components/login/Login'));
+const Register = lazy(() => import('./components/login/Register'));
+const EmailVerification = lazy(() => import('./components/EmailVerification/EmailVerification'));
+const OAuthCallback = lazy(() => import('./Pages/Auth/OAuthCallback'));
+const ForgotPassword = lazy(() => import('./Pages/Auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('./Pages/Auth/ResetPassword'));
+const AdminDashboard = lazy(() => import('./AdminDashboard/AdminDashboard'));
 
-  return (
-    <Router>
-      <Routes>
-        {/* Home Page with Navbar */}
-        <Route path="/" element={
-          <>
-            <Navbar />
-            <BottomNav />
-            <Hero />
-            <Products />
-            <Banner />
-            <Subscribe />
-            <TopProducts />
-            <Testimonials />
-            <Footer />
-          </>
-        } />
-        
-        {/* Public Routes with Navbar */}
-        <Route path="/products" element={
-          <>
-            <Navbar />
-            <BottomNav />
-            <AllProducts />
-          </>
-        } />
-        
-        <Route path="/product/:id" element={
-          <>
-            <Navbar />
-            <BottomNav />
-            <ProductDetails />
-          </>
-        } />
-        
-        <Route path="/topproducts" element={
-          <>
-            <Navbar />
-            <BottomNav />
-            <TopProducts />
-          </>
-        } />
-        
-        <Route path="/trendingproducts" element={
-          <>
-            <Navbar />
-            <BottomNav />
-            <Products />
-          </>
-        } />
-        
-        <Route path='/aboutus' element={
-          <>
-            <Navbar />
-            <BottomNav />
-            <Aboutus />
-          </>
-        } />
-        
-        <Route path='/contactus' element={
-          <>
-            <Navbar />
-            <BottomNav />
-            <ContactUs />
-          </>
-        } />
-        
-        <Route path='/cartpage' element={
-          <>
-            <Navbar />
-            <BottomNav />
-            <CartPage />
-          </>
-        } />
-        
-        {/* ✅ FIXED: Login/Register WITHOUT Navbar - cleaner for admin redirect */}
-        <Route path="/login" element={<Login />} />
-        <Route path='/register' element={<Register />} />
-        <Route path='/verify-email' element={<EmailVerification />} />
-        <Route path="/oauth/callback" element={<OAuthCallback />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password/:token" element={<ResetPassword />} />
+const App = () => (
+  <BrowserRouter>
+    <ScrollToTop />
+    <ErrorBoundary>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/products" element={<AllProducts />} />
+            <Route path="/product/:id" element={<ProductDetails />} />
+            <Route path="/topproducts" element={<TopProducts page />} />
+            <Route path="/trendingproducts" element={<Trending page />} />
+            <Route path="/aboutus" element={<AboutUs />} />
+            <Route path="/contactus" element={<ContactUs />} />
+            <Route path="/cartpage" element={<CartPage />} />
+            <Route element={<PrivateRoute />}>
+              <Route path="/profile" element={<UserProfile />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Route>
 
-        {/* Private Routes - Requires Login (with Navbar) */}
-        <Route element={<PrivateRoute />}>
-          <Route path="/profile" element={
-            <>
-              <Navbar />
-              <BottomNav />
-              <UserProfile />
-            </>
-          } />
-          
-          <Route path='/checkout' element={
-            <>
-              <Navbar />
-              <BottomNav />
-              <CheckoutPage />
-            </>
-          } />
-        </Route>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/oauth/callback" element={<OAuthCallback />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password/:token" element={<ResetPassword />} />
 
-        {/* Admin Routes - Requires Admin Role (NO Navbar) */}
-        <Route element={<AdminRoute />}>
-          <Route path='/admin' element={<AdminDashboard />} />
-          <Route path='/admin/dashboard' element={<AdminDashboard />} />
-        </Route>
-      </Routes>
+          <Route element={<PrivateRoute />}>
+            <Route path="/verify-email" element={<EmailVerification />} />
+          </Route>
 
-      {/* Global ToastContainer - Available on all pages */}
-      <ToastContainer 
-        position="top-right" 
-        autoClose={3000} 
-        hideProgressBar={false} 
-        newestOnTop 
-        closeOnClick 
-        rtl={false} 
-        pauseOnFocusLoss 
-        draggable 
-        pauseOnHover 
-        theme="dark"
-        toastStyle={{
-          backgroundColor: '#1f2937',
-          color: '#f9fafb',
-          borderRadius: '12px',
-          boxShadow: '0 10px 25px rgba(0, 0, 0, 0.3)',
-        }}
-        progressStyle={{
-          backgroundColor: '#f59e0b',
-        }}
-        style={{ zIndex: 9999 }}
-      />
-    </Router>
-  );
-};
+          <Route element={<AdminRoute />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
+    <ToastContainer position="top-center" autoClose={4000} newestOnTop closeOnClick pauseOnHover limit={3} />
+  </BrowserRouter>
+);
 
 export default App;

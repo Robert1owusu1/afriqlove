@@ -1,39 +1,25 @@
-// ✅ At the end of Navbar.jsx (after your nav return statement)
-import { FaHome, FaSearch, FaBox, FaUser, FaInfoCircle } from "react-icons/fa";
-import { Link } from "react-router-dom";
+import { NavLink } from 'react-router-dom';
+import { FaHome, FaInfoCircle, FaStore, FaUser, FaWhatsapp } from 'react-icons/fa';
+import { BRAND } from '../../brand';
+import { OutLink } from '../ui/ContactLinks';
 
-const BottomNav = () => {
+const TABS = [
+  { name: 'Home', to: '/', icon: FaHome },
+  { name: 'Shop', to: '/products', icon: FaStore },
+  { name: 'WhatsApp', href: BRAND.whatsappLink, icon: FaWhatsapp },
+  { name: 'About', to: '/aboutus', icon: FaInfoCircle },
+  { name: 'Profile', to: '/profile', icon: FaUser },
+];
+
+export default function BottomNav() {
+  const style = 'flex min-h-16 flex-col items-center justify-center gap-1 border-t-3 text-xs';
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-900 shadow-t sm:hidden z-50">
-      <div className="flex justify-around items-center py-2 text-gray-600 dark:text-white">
-        
-        <Link to="/#" className="flex flex-col items-center text-xs hover:text-primary">
-          <FaHome className="text-xl" />
-          Home
-        </Link>
-
-        <Link to="/search" className="flex flex-col items-center text-xs hover:text-primary">
-          <FaSearch className="text-xl" />
-          Search
-        </Link>
-
-        <Link to="/allproducts" className="flex flex-col items-center text-xs hover:text-primary">
-          <FaBox className="text-xl" />
-          Products
-        </Link>
-
-        <Link to="/aboutus" className="flex flex-col items-center text-xs hover:text-primary">
-          <FaInfoCircle className="text-xl" />
-          About Us
-        </Link>
-
-        <Link to="/profile" className="flex flex-col items-center text-xs hover:text-primary">
-          <FaUser className="text-xl" />
-          Profile
-        </Link>
-      </div>
-    </div>
+    <nav aria-label="Phone menu" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-page pb-[env(safe-area-inset-bottom)] lg:hidden">
+      {TABS.map(({ name, to, href, icon: Icon }) => (href ? (
+        <OutLink key={name} href={href} className={`${style} border-transparent`}><Icon size={20} aria-hidden="true" />{name}</OutLink>
+      ) : (
+        <NavLink key={name} to={to} end className={({ isActive }) => `${style} ${isActive ? 'border-gold font-bold' : 'border-transparent'}`}><Icon size={20} aria-hidden="true" />{name}</NavLink>
+      )))}
+    </nav>
   );
-};
-
-export default BottomNav;
+}

@@ -25,6 +25,15 @@ test('missing, weak and placeholder values are refused without showing them', ()
   assert.ok(parseEnv({ ...good, NODE_ENV: 'development', PAYSTACK_SECRET_KEY: `sk_live_${'a1'.repeat(10)}` }).errors);
 });
 
+test('email needs a real sender address once it is switched on', () => {
+  const on = { ...good, EMAIL_USER: 'shop@kente.test', EMAIL_PASSWORD: 'p' };
+  for (const from of [undefined, '', 'Afriqlove Kente Palace', 'Shop <not-an-address>']) {
+    assert.deepEqual(parseEnv({ ...on, EMAIL_FROM: from }).errors?.map((line) => line.split(' ')[0]), ['EMAIL_FROM'], from);
+  }
+  for (const from of ['shop@kente.test', 'Afriqlove Kente Palace <shop@kente.test>']) assert.equal(parseEnv({ ...on, EMAIL_FROM: from }).env.EMAIL_FROM, from);
+  assert.equal(parseEnv(good).errors, undefined);
+});
+
 test('the server exits when a secret is missing', () => {
   const result = spawnSync(process.execPath, ['server.js'], {
     cwd: new URL('../', import.meta.url), encoding: 'utf8', env: { PATH: process.env.PATH, ...good, JWT_SECRET: '' },

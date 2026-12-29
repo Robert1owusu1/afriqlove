@@ -1,8 +1,10 @@
-// utils/emailService.js
+// Every email the shop sends. Orders and payments do not send any yet.
 import nodemailer from 'nodemailer';
+import { BRAND } from '../config/brand.js';
 import { env, primaryFrontendUrl } from '../config/env.js';
 
 let transporter = null;
+
 // Tests replace the transport so no real email is sent.
 export const setTransport = (transport) => { transporter = transport; };
 
@@ -21,300 +23,76 @@ const createTransporter = () => {
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
-// ============================================
-// EMAIL VERIFICATION EMAILS
-// ============================================
+const CONTACT_TEXT = `Call ${BRAND.phone} or message us on WhatsApp: ${BRAND.whatsappLink}`;
+const button = (href, label) =>
+  `<p style="margin:28px 0"><a href="${href}" style="display:inline-block;padding:14px 28px;background:#0F4D2A;color:#FFFAE4;text-decoration:none;border-radius:6px;font-weight:bold">${label}</a></p>`;
 
-/**
- * Send OTP email for email verification
- */
+// One frame for every email: the name, what happened, and how to reach us.
+const page = (title, body) => `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title></head>
+<body style="margin:0;background:#FFFAE4;color:#14110C;font-family:Arial,sans-serif;font-size:16px;line-height:1.6">
+  <div style="max-width:560px;margin:0 auto;padding:24px 16px">
+    <div style="border-bottom:6px solid #D9A431;padding-bottom:12px;font-family:Georgia,serif;font-size:24px">${BRAND.name}</div>
+    <h1 style="font-family:Georgia,serif;font-size:28px;line-height:1.2;font-weight:normal">${title}</h1>
+    ${body}
+    <p style="border-top:1px solid #E2D6B1;margin-top:32px;padding-top:16px;color:#5A5244;font-size:14px">
+      Need help? Call <a href="${BRAND.phoneLink}" style="color:#0F4D2A">${BRAND.phone}</a> or
+      <a href="${BRAND.whatsappLink}" style="color:#0F4D2A">message us on WhatsApp</a>.<br>
+      ${BRAND.name}, ${BRAND.location}
+    </p>
+  </div>
+</body>
+</html>`;
+
+const send = (to, subject, html, text) => createTransporter().sendMail({
+  // env.js refuses to start without EMAIL_FROM when email is on.
+  from: env.EMAIL_FROM, to, subject, html, text: `${text}\n\n${CONTACT_TEXT}\n${BRAND.name}, ${BRAND.location}`,
+});
+
 export const sendOTPEmail = async (email, firstName, otp) => {
-  const transporter = createTransporter();
-
-  const mailOptions = {
-    from: env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
-    to: email,
-    subject: 'Email Verification - Branding House',
-    html: `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <style>
-          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-          .header { background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
-          .otp-box { background: white; border: 2px dashed #f59e0b; border-radius: 8px; padding: 20px; text-align: center; margin: 20px 0; }
-          .otp-code { font-size: 32px; font-weight: bold; color: #f59e0b; letter-spacing: 8px; font-family: 'Courier New', monospace; }
-          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <h1>🛍️ Branding House</h1>
-            <p>Email Verification</p>
-          </div>
-          <div class="content">
-            <h2>Hello ${escapeHtml(firstName)}!</h2>
-            <p>Thank you for registering with Branding House. Please use the OTP below to verify your email address:</p>
-            
-            <div class="otp-box">
-              <p style="margin: 0; color: #666; font-size: 14px;">Your OTP Code:</p>
-              <div class="otp-code">${otp}</div>
-              <p style="margin: 10px 0 0 0; color: #666; font-size: 12px;">Valid for ${env.OTP_EXPIRY_MINUTES} minutes</p>
-            </div>
-            
-            <p><strong>⚠️ Important:</strong></p>
-            <ul>
-              <li>Do not share this OTP with anyone</li>
-              <li>Our team will never ask for your OTP</li>
-              <li>This code expires in ${env.OTP_EXPIRY_MINUTES} minutes</li>
-            </ul>
-            
-            <p>If you didn't request this verification, please ignore this email.</p>
-          </div>
-          <div class="footer">
-            <p>© ${new Date().getFullYear()} Branding House. All rights reserved.</p>
-            <p>This is an automated email. Please do not reply.</p>
-          </div>
-        </div>
-      </body>
-      </html>
-    `,
-  };
-
-  try {
-    await transporter.sendMail(mailOptions);
-    return true;
-  } catch (error) {
-    throw new Error(`Failed to send verification email: ${error.message}`, { cause: error });
-  }
+  await send(email, `Your code for ${BRAND.name}`, page('Confirm your email', `
+    <p>Hello ${escapeHtml(firstName)},</p>
+    <p>Enter this code to confirm your email address:</p>
+    <p style="margin:24px 0;padding:18px;background:#F6EDCB;text-align:center;font-size:34px;font-weight:bold;letter-spacing:8px"><span class="otp-code">${otp}</span></p>
+    <p>It works for ${env.OTP_EXPIRY_MINUTES} minutes. Do not share it with anyone. We will never ask you for it.</p>
+    <p>If you did not ask for this code, you can ignore this email.</p>`),
+  `Hello ${firstName},\n\nYour code is ${otp}. It works for ${env.OTP_EXPIRY_MINUTES} minutes. Do not share it with anyone.`);
+  return true;
 };
 
-/**
- * Send welcome email after email verification
- */
 export const sendWelcomeEmail = async (email, firstName) => {
-  const transporter = createTransporter();
-
-  const mailOptions = {
-    from: env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
-    to: email,
-    subject: 'Welcome to Branding House! 🎉',
-    html: `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <style>
-          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-          .header { background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
-          .button { display: inline-block; padding: 12px 30px; background: #f59e0b; color: white; text-decoration: none; border-radius: 6px; margin: 10px 0; }
-          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <h1>🎉 Welcome to Branding House!</h1>
-          </div>
-          <div class="content">
-            <h2>Hi ${escapeHtml(firstName)}!</h2>
-            <p>Your email has been successfully verified. Welcome to the Branding House family!</p>
-            <p>You can now enjoy:</p>
-            <ul>
-              <li>✅ Browse our exclusive collection</li>
-              <li>✅ Fast and secure checkout</li>
-              <li>✅ Order tracking</li>
-              <li>✅ Special offers and discounts</li>
-            </ul>
-            <div style="text-align: center; margin: 30px 0;">
-              <a href="${primaryFrontendUrl}" class="button">Start Shopping</a>
-            </div>
-            <p>If you have any questions, feel free to contact our support team.</p>
-          </div>
-          <div class="footer">
-            <p>© ${new Date().getFullYear()} Branding House. All rights reserved.</p>
-            <p>This is an automated email. Please do not reply.</p>
-          </div>
-        </div>
-      </body>
-      </html>
-    `,
-  };
-
-  try {
-    await transporter.sendMail(mailOptions);
-  } catch {
-    // Don't throw error - welcome email is not critical
-  }
+  await send(email, `Welcome to ${BRAND.name}`, page('Your email is confirmed', `
+    <p>Hello ${escapeHtml(firstName)},</p>
+    <p>Thank you for joining us. You can now order kente and follow your orders in your profile.</p>
+    ${button(`${primaryFrontendUrl}/products`, 'Shop kente')}`),
+  `Hello ${firstName},\n\nYour email is confirmed. Shop kente: ${primaryFrontendUrl}/products`);
 };
 
-// ============================================
-// PASSWORD RESET EMAILS
-// ============================================
-
-/**
- * Send password reset email with secure token link
- */
 export const sendPasswordResetEmail = async (email, firstName, resetToken) => {
-  const transporter = createTransporter();
-  
-  // Create reset URL
   const resetUrl = `${primaryFrontendUrl}/reset-password/${resetToken}`;
-
-  const mailOptions = {
-    from: env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
-    to: email,
-    subject: 'Password Reset Request - Branding House',
-    html: `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <style>
-          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-          .header { background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
-          .button { display: inline-block; padding: 14px 32px; background: #f59e0b; color: white; text-decoration: none; border-radius: 8px; margin: 20px 0; font-weight: bold; }
-          .button:hover { background: #ea580c; }
-          .warning-box { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; border-radius: 4px; }
-          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <h1>🔐 Password Reset Request</h1>
-          </div>
-          <div class="content">
-            <h2>Hello ${escapeHtml(firstName)},</h2>
-            <p>We received a request to reset your password for your Branding House account.</p>
-            
-            <p>Click the button below to reset your password:</p>
-            
-            <div style="text-align: center;">
-              <a href="${resetUrl}" class="button">Reset Password</a>
-            </div>
-            
-            <p style="color: #666; font-size: 14px;">Or copy and paste this link into your browser:</p>
-            <p style="background: white; padding: 10px; border-radius: 6px; word-break: break-all; font-size: 12px;">
-              ${resetUrl}
-            </p>
-            
-            <div class="warning-box">
-              <p style="margin: 0;"><strong>⚠️ Security Notice:</strong></p>
-              <ul style="margin: 10px 0 0 0; padding-left: 20px;">
-                <li>This link will expire in <strong>1 hour</strong></li>
-                <li>If you didn't request this, please ignore this email</li>
-                <li>Your password won't change until you create a new one</li>
-                <li>Never share this link with anyone</li>
-              </ul>
-            </div>
-            
-            <p style="margin-top: 30px;">If you have any concerns about your account security, please contact our support team immediately.</p>
-            
-            <p style="color: #666; font-size: 14px;">Best regards,<br>The Branding House Team</p>
-          </div>
-          <div class="footer">
-            <p>© ${new Date().getFullYear()} Branding House. All rights reserved.</p>
-            <p>This is an automated email. Please do not reply.</p>
-          </div>
-        </div>
-      </body>
-      </html>
-    `,
-  };
-
-  try {
-    await transporter.sendMail(mailOptions);
-    return true;
-  } catch (error) {
-    console.error('Error details:', {
-      code: error.code,
-      command: error.command,
-      response: error.response
-    });
-    throw new Error(`Failed to send password reset email: ${error.message}`, { cause: error });
-  }
+  await send(email, `Choose a new password for ${BRAND.name}`, page('Choose a new password', `
+    <p>Hello ${escapeHtml(firstName)},</p>
+    <p>Someone asked to change the password of your account. If it was you, use this button:</p>
+    ${button(resetUrl, 'Choose a new password')}
+    <p style="font-size:14px;word-break:break-all">Or open this link: ${resetUrl}</p>
+    <p>The link works for 1 hour. If you did not ask for it, ignore this email and your password will stay the same.</p>`),
+  `Hello ${firstName},\n\nChoose a new password here: ${resetUrl}\n\nThe link works for 1 hour. If you did not ask for it, ignore this email.`);
+  return true;
 };
 
-/**
- * Send password reset confirmation email
- */
 export const sendPasswordResetConfirmation = async (email, firstName) => {
-  const transporter = createTransporter();
-
-  const mailOptions = {
-    from: env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
-    to: email,
-    subject: 'Password Changed Successfully - Branding House',
-    html: `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <style>
-          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-          .header { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
-          .success-icon { font-size: 48px; margin-bottom: 10px; }
-          .button { display: inline-block; padding: 12px 30px; background: #10b981; color: white; text-decoration: none; border-radius: 6px; margin: 10px 0; }
-          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <div class="success-icon">✅</div>
-            <h1>Password Changed Successfully</h1>
-          </div>
-          <div class="content">
-            <h2>Hi ${escapeHtml(firstName)},</h2>
-            <p>Your password has been changed successfully.</p>
-            
-            <p><strong>Details:</strong></p>
-            <ul>
-              <li>Changed at: ${new Date().toLocaleString()}</li>
-              <li>Account: ${escapeHtml(email)}</li>
-            </ul>
-            
-            <p><strong>⚠️ Didn't make this change?</strong></p>
-            <p>If you didn't reset your password, please contact our support team immediately to secure your account.</p>
-            
-            <div style="text-align: center; margin: 30px 0;">
-              <a href="${primaryFrontendUrl}/login" class="button">Login to Your Account</a>
-            </div>
-            
-            <p style="color: #666; font-size: 14px;">Best regards,<br>The Branding House Team</p>
-          </div>
-          <div class="footer">
-            <p>© ${new Date().getFullYear()} Branding House. All rights reserved.</p>
-            <p>This is an automated email. Please do not reply.</p>
-          </div>
-        </div>
-      </body>
-      </html>
-    `,
-  };
-
-  try {
-    await transporter.sendMail(mailOptions);
-  } catch {
-    // Don't throw - confirmation email is not critical
-  }
+  await send(email, 'Your password was changed', page('Your password was changed', `
+    <p>Hello ${escapeHtml(firstName)},</p>
+    <p>The password for ${escapeHtml(email)} was just changed. If this was not you, contact us straight away.</p>
+    ${button(`${primaryFrontendUrl}/login`, 'Sign in')}`),
+  `Hello ${firstName},\n\nThe password for ${email} was just changed. If this was not you, contact us straight away.`);
 };
 
-/**
- * Tell the old address that the account email was changed
- */
+// Goes to the old address when the account email changes.
 export const sendEmailChangedNotice = async (email, firstName) => {
-  await createTransporter().sendMail({
-    from: env.EMAIL_FROM || 'Branding House <noreply@brandinghouse.com>',
-    to: email,
-    subject: 'Your account email was changed',
-    text: `Hello ${firstName},\n\nThe email address on your account was changed. If this was not you, contact us straight away.`,
-  });
+  await send(email, 'Your account email was changed', page('Your email address was changed', `
+    <p>Hello ${escapeHtml(firstName)},</p>
+    <p>The email address on your account was changed. If this was not you, contact us straight away.</p>`),
+  `Hello ${firstName},\n\nThe email address on your account was changed. If this was not you, contact us straight away.`);
 };

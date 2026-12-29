@@ -1,6 +1,7 @@
 // setupFirstAdmin.js - Secure one-time admin setup script
 import readline from 'readline';
 import User from './models/usersModel.js';
+import { BRAND } from './config/brand.js';
 import pool from './config/db.js';
 import { primaryFrontendUrl } from './config/env.js';
 
@@ -46,7 +47,7 @@ const validatePasswordStrength = (password) => {
 const setupAdmin = async () => {
   try {
     console.log('\n' + '='.repeat(60));
-    console.log('🔐 BRANDING HOUSE - First-Time Admin Setup');
+    console.log(`${BRAND.name}: first admin setup`);
     console.log('='.repeat(60) + '\n');
 
     // Check database connection

@@ -141,7 +141,7 @@ export const analyticsQuery = z.strictObject({
 export const topProductsQuery = z.strictObject({ limit: z.coerce.number().int().min(1).max(100).default(10) });
 
 // Payments
-export const initializePaymentBody = z.strictObject({ orderId: id });
+export const initializePaymentBody = z.strictObject({ orderId: id, paymentMethod: z.enum(['card', 'momo']).optional() });
 export const verifyPaymentBody = z.strictObject({ reference: z.string().regex(/^[A-Za-z0-9.=-]{1,100}$/) });
 
 // Settings

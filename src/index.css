@@ -2,43 +2,236 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Kept in the project: the security policy does not allow Google Fonts. */
+@font-face {
+  font-family: 'DM Serif Display';
+  src: url('./assets/fonts/dm-serif-display-ext.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+0100-02AF, U+1E00-1EFF, U+20A0-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'DM Serif Display';
+  src: url('./assets/fonts/dm-serif-display.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2212;
+}
+
+/* Colours change with the theme, so pages use these names and need no dark: copies. */
+:root {
+  color-scheme: light;
+  --page: #fffae4;
+  --surface: #fffdf5;
+  --sunk: #f6edcb;
+  --ink: #14110c;
+  --muted: #5a5244;
+  --line: #e2d6b1;
+  --control: #857955;
+  --leaf: #0f4d2a;
+  --leaf-hover: #0a3a1f;
+  --link: #0f4d2a;
+  --danger: #a3231f;
+  --danger-soft: #fbe5df;
+  --good-soft: #dfeeda;
+}
+.dark {
+  color-scheme: dark;
+  --page: #14110c;
+  --surface: #1f1b14;
+  --sunk: #2b261b;
+  --ink: #fffae4;
+  --muted: #cbc1a6;
+  --line: #40382a;
+  --control: #94886a;
+  --leaf: #1b683d;
+  --leaf-hover: #227a48;
+  --link: #e6b957;
+  --danger: #f4a09a;
+  --danger-soft: #42201c;
+  --good-soft: #1d3a27;
+}
+
+@theme inline {
+  --font-display: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-leaf: var(--leaf);
+  --color-leaf-hover: var(--leaf-hover);
+  --color-link: var(--link);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-good-soft: var(--good-soft);
+  /* The same in both themes. Gold is for surfaces and accents, never for text on cream. */
+  --color-cream: #fffae4;
+  --color-coal: #14110c;
+  --color-gold: #d9a431;
+}
+
 @utility container {
   margin-inline: auto;
   padding-inline: 1rem;
   @media (width >= theme(--breakpoint-sm)) {
-    padding-inline: 3rem;
+    padding-inline: 2rem;
   }
 }
 
-@theme {
-  --color-primary: #fea928;
-  --color-secondary: #ed8900;
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  transition: background-color 150ms, border-color 150ms;
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+@utility btn-primary {
+  background-color: var(--leaf);
+  color: #fffae4;
+  &:hover:not(:disabled) {
+    background-color: var(--leaf-hover);
+  }
+}
+@utility btn-gold {
+  background-color: #d9a431;
+  color: #14110c;
+  &:hover:not(:disabled) {
+    background-color: #e6b957;
+  }
+}
+@utility btn-outline {
+  border-color: var(--control);
+  background-color: var(--surface);
+  color: var(--ink);
+  &:hover:not(:disabled) {
+    background-color: var(--sunk);
+  }
+}
+@utility btn-danger {
+  background-color: #a3231f;
+  color: #fffae4;
+  &:hover:not(:disabled) {
+    background-color: #861a17;
+  }
+}
+@utility icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: 0.375rem;
+  &:hover:not(:disabled) {
+    background-color: var(--sunk);
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+@utility text-link {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* 16px text stops iPhones from zooming in when a field is tapped. */
+@utility field {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--control);
+  border-radius: 0.375rem;
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+  &[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+  &:disabled {
+    background-color: var(--sunk);
+    color: var(--muted);
+  }
+}
+@utility panel {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background-color: var(--surface);
+}
+/* The woven strip: a thin edge only, never behind text. */
+@utility kente-strip {
+  height: 0.75rem;
+  background: url('./assets/kente/strip.webp') repeat-x center / auto 100%;
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--line);
   }
-
-  /* Also as in version 3: a hand cursor on buttons, and grey placeholder text. */
+  body {
+    background-color: var(--page);
+    color: var(--ink);
+    overflow-wrap: break-word;
+  }
+  h1,
+  h2 {
+    font-family: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
   button:not(:disabled),
-  [role='button']:not(:disabled) {
+  [role='button']:not(:disabled),
+  summary {
     cursor: pointer;
   }
   input::placeholder,
   textarea::placeholder {
-    color: var(--color-gray-400);
+    color: var(--muted);
+    opacity: 1;
   }
+  :focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+  }
+  /* Green would not be seen on the green section or the dark footer. */
+  .dark-area :focus-visible {
+    outline-color: #fffae4;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* The page messages (react-toastify) in the shop's colours. */
+:root {
+  --toastify-font-family: inherit;
+  --toastify-color-light: var(--surface);
+  --toastify-text-color-light: var(--ink);
+  --toastify-color-progress-light: #d9a431;
+  --toastify-color-success: #1b683d;
+  --toastify-color-error: var(--danger);
+  --toastify-color-info: #857955;
 }

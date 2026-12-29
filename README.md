@@ -12,7 +12,7 @@ Online store: React and Vite website, Express and MySQL API (`backend/`), Paysta
 
 ## Checks
 
-- Website: `npm run lint` and `npm run build`. `npm run preview` serves the build with the live security headers.
+- Website: `npm run lint`, `npm test` and `npm run build`. `npm run preview` serves the build with the live security headers.
 - API: `cd backend && TEST_DB_USER=... TEST_DB_PASSWORD=... npm test`. The user must be allowed to create
   databases. The tests only touch databases named `ecom_*_test`.
 

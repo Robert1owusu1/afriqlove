@@ -24,7 +24,17 @@ export const productsApiSlice = apiSlice.injectEndpoints({
         
         return url;
       },
-      keepUnusedDataFor: 5,
+      keepUnusedDataFor: 60,
+      providesTags: ['Product'],
+    }),
+
+    getTrendingProducts: builder.query({
+      query: (limit = 5) => `${PRODUCTS_URL}/trending?limit=${limit}`,
+      providesTags: ['Product'],
+    }),
+
+    getFeaturedProducts: builder.query({
+      query: (limit = 6) => `${PRODUCTS_URL}/featured?limit=${limit}`,
       providesTags: ['Product'],
     }),
 
@@ -32,7 +42,7 @@ export const productsApiSlice = apiSlice.injectEndpoints({
       query: (productId) => ({
         url: `${PRODUCTS_URL}/${productId}`,
       }),
-      keepUnusedDataFor: 5,
+      keepUnusedDataFor: 60,
       providesTags: (result, error, id) => [{ type: 'Product', id }],
     }),
 
@@ -70,6 +80,8 @@ export const productsApiSlice = apiSlice.injectEndpoints({
 // Export the hooks that RTK Query automatically generates
 export const {
   useGetProductsQuery,
+  useGetTrendingProductsQuery,
+  useGetFeaturedProductsQuery,
   useGetProductsDetailsQuery,
   useCreateProductMutation,
   useUpdateProductMutation,

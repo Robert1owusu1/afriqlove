@@ -1,103 +1,50 @@
-import React from "react";
-import { useCart } from "../../Context/CartContext";
-import { Link } from "react-router-dom";
+import { useNavigate } from 'react-router-dom';
+import { useCart } from '../../Context/CartContext';
+import useQuote from '../../hooks/useQuote';
+import { cedis } from '../../money';
+import Dialog from '../ui/Dialog';
+import ProductImage from '../ui/ProductImage';
+import Quantity from '../ui/Quantity';
+import { EmptyState } from '../ui/States';
 
-
-const CartDrawer = ({ isOpen, onClose }) => {
-  const {
-    cartItems,
-    removeItem,
-    updateItemQuantity,
-    getTotalPrice,
-  } = useCart();
+// A quick look at the cart from any page.
+export default function CartDrawer({ onClose }) {
+  const { cartItems, updateQuantity, removeItem } = useCart();
+  const { quote } = useQuote();
+  const navigate = useNavigate();
+  const go = (to) => { onClose(); navigate(to); };
 
   return (
-    <div
-      className={`fixed top-0 right-0 h-[calc(100%-20px)]  w-80 bg-white dark:bg-gray-900 shadow-lg z-50 transform transition-transform duration-300 ${
-        isOpen ? "translate-x-0" : "translate-x-full" 
-      }`}
-    >
-      <div className="p-4 flex justify-between items-center border-b dark:border-secondary">
-        <h2 className="text-lg font-bold dark:text-primary ">Your Cart</h2>
-        <button
-          onClick={onClose}
-          className="text-gray-500 dark:hover:text-white text-xl "
-        >
-          ✖
-        </button>
-      </div>
-
-      <div className="p-4 space-y-4 overflow-y-auto h-[calc(89%-120px)]">
-        {cartItems.length === 0 ? (
-          <p className="text-gray-500 dark:text-white/85">Your cart is empty.</p>
-        ) : (
-          cartItems.map((item, index) => (
-            <div
-              key={`cart-item-${item.id}-${index}`}
-              className="border-b pb-3 flex justify-between items-start"
-            >
-              <div className="flex gap-3">
-                <img
-                  src={item.img}
-                  alt={item.title}
-                  className="w-16 h-16 object-cover rounded-sm"
-                />
-                <div>
-                  <h4 className="font-semibold">{item.title}</h4>
-                  <p className="text-sm text-gray-500 dark:text-secondary">Price: GH₵ {item.price}</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <button
-                      onClick={() =>
-                        updateItemQuantity(item.id, Math.max(1, item.quantity - 1))
-                      }
-                      className="px-2 bg-gray-200 dark:bg-primary rounded-sm"
-                    >
-                      −
-                    </button>
-                    <span>{item.quantity}</span>
-                    <button
-                      onClick={() =>
-                        updateItemQuantity(item.id, item.quantity + 1)
-                      }
-                      className="px-2 bg-gray-200 dark:bg-primary rounded-sm"
-                    >
-                      +
-                    </button>
+    <Dialog title="Your cart" onClose={onClose} side>
+      {cartItems.length === 0 ? (
+        <EmptyState picture title="Your cart is empty" action={<button type="button" onClick={() => go('/products')} className="btn btn-primary">Shop kente</button>} />
+      ) : (
+        <div className="flex min-h-full flex-col">
+          <ul className="flex-1">
+            {cartItems.map((item, index) => {
+              const options = [item.size, item.color].filter(Boolean).join(', ');
+              return (
+                <li key={index} className="flex gap-3 border-b py-4 first:pt-0">
+                  <ProductImage src={item.img} alt="" className="h-24 w-18 shrink-0 rounded-md" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold leading-snug">{item.title}</p>
+                    {options && <p className="text-sm text-muted">{options}</p>}
+                    <p className="text-sm">{cedis(item.price)}</p>
+                    <div className="mt-1 flex items-center gap-3">
+                      <Quantity value={item.quantity} onChange={(value) => updateQuantity(index, value)} name={item.title} />
+                      <button type="button" onClick={() => removeItem(index)} className="text-link min-h-11" aria-label={`Remove ${item.title}`}>Remove</button>
+                    </div>
                   </div>
-                  <p className="text-sm text-gray-500 dark:text-secondary mt-1">
-                    Subtotal: GH₵ {(item.price * item.quantity).toFixed(2)}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => removeItem(item.id)}
-                className="text-red-500 hover:text-red-700"
-              >
-                ❌
-              </button>
-            </div>
-          ))
-        )}
-      </div>
-
-      {/* Total section */}
-      {cartItems.length > 0 && (
-        <div className="p-4 border-t dark:border-gray-700">
-          <div className="flex justify-between text-lg font-semibold dark:text-primary">
-            <span>Total:</span>
-            <span>GH₵ {getTotalPrice().toFixed(2)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="sticky -bottom-4 -mx-4 -mb-4 border-t bg-page p-4">
+            {quote && <p className="mb-3 flex justify-between text-lg font-bold"><span>Total with delivery and tax</span><span className="whitespace-nowrap">{cedis(quote.total)}</span></p>}
+            <button type="button" onClick={() => go('/cartpage')} className="btn btn-primary w-full">Go to cart</button>
           </div>
-          <Link to="/cartpage">
-          <button
-            className="mt-4 w-full bg-black text-white py-2 rounded-sm hover:bg-opacity-90 transition"
-          >
-            Proceed to Checkout
-          </button>
-          </Link>
         </div>
       )}
-    </div>
+    </Dialog>
   );
-};
-
-export default CartDrawer;
+}

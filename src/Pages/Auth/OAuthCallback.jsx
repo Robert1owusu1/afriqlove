@@ -1,126 +1,35 @@
-// pages/Auth/OAuthCallback.jsx
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import AuthLayout, { FormProblem } from '../../components/login/AuthLayout';
+import { Loading } from '../../components/ui/States';
 import { setCredentials } from '../../slices/authSlice';
 import { useLazyGetProfileQuery } from '../../slices/usersApiSlice';
-import { toast } from 'react-toastify';
-import { BiLoaderAlt } from 'react-icons/bi';
-import { TiShoppingBag } from 'react-icons/ti';
-import { FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
 
-const OAuthCallback = () => {
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
+export default function OAuthCallback() {
+  const [params] = useSearchParams();
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const [getProfile] = useLazyGetProfileQuery();
-  const [status, setStatus] = useState('processing');
-  const [message, setMessage] = useState('Completing sign in...');
+  const [failed, setFailed] = useState(params.get('success') !== 'true');
+  const provider = { google_failed: 'Google', facebook_failed: 'Facebook' }[params.get('error')];
 
   useEffect(() => {
-    const processOAuth = async () => {
-      try {
-        const success = searchParams.get('success');
-        const error = searchParams.get('error');
+    if (params.get('success') !== 'true') return;
+    // The cookie is already set, so ask the server who signed in.
+    getProfile().unwrap()
+      .then((user) => {
+        dispatch(setCredentials(user));
+        navigate(user.isAdmin ? '/admin' : '/', { replace: true });
+      })
+      .catch(() => setFailed(true));
+  }, [params, getProfile, dispatch, navigate]);
 
-        // Handle errors
-        if (error) {
-          setStatus('error');
-          const errorMessages = {
-            google_failed: 'Google sign in failed. Please try again.',
-            facebook_failed: 'Facebook sign in failed. Please try again.',
-            apple_failed: 'Apple sign in failed. Please try again.',
-            oauth_failed: 'Authentication failed. Please try again.'
-          };
-          setMessage(errorMessages[error] || 'Sign in failed. Please try again.');
-          toast.error(errorMessages[error] || 'Sign in failed');
-          
-          setTimeout(() => navigate('/login'), 3000);
-          return;
-        }
-
-        // Handle success
-        if (success === 'true') {
-          // The cookie is already set, so ask the server who logged in.
-          const userData = await getProfile().unwrap();
-          dispatch(setCredentials(userData));
-          
-          setStatus('success');
-          setMessage(`Welcome back, ${userData.firstName}!`);
-          toast.success(`Welcome, ${userData.firstName}!`);
-          
-          // Redirect based on role
-          setTimeout(() => {
-            if (userData.isAdmin || userData.role === 'admin') {
-              navigate('/admin', { replace: true });
-            } else {
-              navigate('/', { replace: true });
-            }
-          }, 1500);
-          return;
-        }
-
-        // No valid params
-        setStatus('error');
-        setMessage('Invalid authentication response');
-        setTimeout(() => navigate('/login'), 3000);
-
-      } catch {
-        setStatus('error');
-        setMessage('Failed to process authentication');
-        toast.error('Authentication failed');
-        setTimeout(() => navigate('/login'), 3000);
-      }
-    };
-
-    processOAuth();
-  }, [searchParams, dispatch, navigate, getProfile]);
-
+  if (!failed) return <AuthLayout title="Signing you in"><Loading label="One moment" /></AuthLayout>;
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-900 via-purple-900 to-slate-800">
-      <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-10 max-w-md w-full mx-4 text-center border border-white/20">
-        {/* Logo */}
-        <div className="flex justify-center gap-x-2 items-center mb-8">
-          <div className="p-2 bg-amber-400/20 rounded-xl backdrop-blur-md">
-            <TiShoppingBag className="text-amber-400 text-2xl" />
-          </div>
-          <span className="text-white font-bold text-xl">Branding House</span>
-        </div>
-
-        {/* Status Icon */}
-        <div className="mb-6">
-          {status === 'processing' && (
-            <BiLoaderAlt className="w-16 h-16 text-amber-400 animate-spin mx-auto" />
-          )}
-          {status === 'success' && (
-            <FaCheckCircle className="w-16 h-16 text-green-400 mx-auto animate-bounce" />
-          )}
-          {status === 'error' && (
-            <FaTimesCircle className="w-16 h-16 text-red-400 mx-auto" />
-          )}
-        </div>
-
-        {/* Message */}
-        <h2 className={`text-xl font-semibold mb-2 ${
-          status === 'success' ? 'text-green-400' : 
-          status === 'error' ? 'text-red-400' : 
-          'text-white'
-        }`}>
-          {status === 'processing' && 'Processing...'}
-          {status === 'success' && 'Success!'}
-          {status === 'error' && 'Oops!'}
-        </h2>
-        <p className="text-white/70">{message}</p>
-
-        {/* Redirect notice */}
-        {status !== 'processing' && (
-          <p className="text-white/50 text-sm mt-4">
-            Redirecting automatically...
-          </p>
-        )}
-      </div>
-    </div>
+    <AuthLayout title="You are not signed in">
+      <FormProblem>{provider ?? 'Social'} sign-in did not work. Please try again, or use your email and password.</FormProblem>
+      <Link to="/login" className="btn btn-primary mt-5 w-full">Back to sign in</Link>
+    </AuthLayout>
   );
-};
-
-export default OAuthCallback;
+}
