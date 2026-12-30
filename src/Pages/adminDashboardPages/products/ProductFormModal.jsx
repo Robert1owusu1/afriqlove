@@ -119,7 +119,7 @@ export default function ProductFormModal({ product, categories, onClose }) {
         <Field {...props('material', 'Material')} maxLength={100} optional className="sm:col-span-2" />
         <div className="sm:col-span-2">
           {[['featured', 'Show in Best kente on the home page'], ['isCustomizable', 'Can be made in other colours and yards']].map(([name, label]) => (
-            <label key={name} className="flex min-h-11 items-center gap-3"><input type="checkbox" name={name} checked={form[name]} onChange={change} className="size-5 accent-leaf" />{label}</label>
+            <label key={name} className="flex min-h-11 items-center gap-3"><input type="checkbox" name={name} checked={form[name]} onChange={change} className="size-5 accent-amber" />{label}</label>
           ))}
         </div>
         <div className="flex flex-wrap justify-end gap-3 sm:col-span-2">

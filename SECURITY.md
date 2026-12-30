@@ -17,7 +17,7 @@ Include the steps to reproduce it. Do not test against the live shop or with oth
 | Stolen or reused logins | httpOnly cookie, 12 hours (7 days with "remember me"), cancelled by password, role or status changes | `utils/session.js` |
 | Guessing passwords and codes | Limits by address and by account; email codes are hashed, single use and allow 5 tries an hour | `middleware/rateLimitMiddleware.js`, `models/usersModel.js` |
 | Requests sent from other websites | Exact list of allowed sites, checked on every change; SameSite cookie | `middleware/securityMiddleware.js` |
-| Harmful scripts and uploads | Content Security Policy; images are checked and re-encoded, SVG refused | `vercel.json`, `middleware/uploadMidleware.js` |
+| Harmful scripts and uploads | Content Security Policy; images are checked and re-encoded, SVG refused; the photo bucket is private | `vercel.json`, `middleware/uploadMidleware.js`, `services/storage.js` |
 | Lost customer or order records | No code deletes accounts or orders; the database refuses to delete a user who has orders | `migrations/003_orders_payments.js` |
 
 Not covered: a hacked hosting, Paystack, Google or email account, or a hacked admin computer. Use two-step login on all of them.
@@ -60,5 +60,5 @@ Not covered: a hacked hosting, Paystack, Google or email account, or a hacked ad
 
 We keep name, email, phone, delivery address, orders and an optional photo. Card and mobile money details go
 straight to Paystack and never reach our server. Under Ghana's Data Protection Act, 2012 (Act 843), ask a
-professional about registering with the Data Protection Commission, a privacy notice, how long records are kept,
+professional about registering with the Data Protection Commission, our privacy page (`src/Pages/Help/Privacy.jsx`), how long records are kept,
 customers' requests to see or erase their data, and storing data outside Ghana.

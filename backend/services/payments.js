@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import pool, { withTransaction } from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
 import { recordAudit } from './audit.js';
+import { sendOrderEmails } from './orderEmails.js';
 import { paystack } from './paystack.js';
 
 const CHANNELS = { card: ['card'], momo: ['mobile_money'] };
@@ -62,7 +63,8 @@ export const settlePayment = async (reference) => {
 
   const result = await paystack.verify(reference);
 
-  return withTransaction(async (db) => {
+  let justPaid = false;
+  const outcome = await withTransaction(async (db) => {
     // Locking the order makes simultaneous settlements of it wait for each other.
     const [[order]] = await db.execute('SELECT id, orderStatus, paymentStatus FROM orders WHERE id = ? FOR UPDATE', [known.orderId]);
     const [[payment]] = await db.execute('SELECT * FROM payments WHERE reference = ? FOR UPDATE', [reference]);
@@ -85,6 +87,10 @@ export const settlePayment = async (reference) => {
     await db.execute(
       `UPDATE orders SET paymentStatus = 'paid', paidAt = NOW(),
          orderStatus = IF(orderStatus = 'pending', 'processing', orderStatus) WHERE id = ?`, [order.id]);
+    justPaid = true;
     return finish('success', order.orderStatus === 'cancelled' ? 'payment.success_on_cancelled_order' : 'payment.success');
   });
+  // After the payment is saved, once per order. A problem with email never changes the payment.
+  if (justPaid) sendOrderEmails(outcome.orderId);
+  return outcome;
 };

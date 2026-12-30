@@ -10,6 +10,7 @@ import { errorHandler, notFound } from './middleware/errorMidleware.js';
 import { createLimiters } from './middleware/rateLimitMiddleware.js';
 import { requireTrustedOrigin, setupSecurity } from './middleware/securityMiddleware.js';
 import authRoutes from './routes/authRoutes.js';
+import imageRoutes from './routes/imageRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import productRoutes from './routes/productRoutes.js';
@@ -17,7 +18,6 @@ import profileRoutes from './routes/profileRoutes.js';
 import settingRoutes from './routes/settingRoutes.js';
 import uploadRoutes from './routes/uploadRoute.js';
 import userRoutes from './routes/userRoutes.js';
-import { uploadsRoot } from './services/storage.js';
 
 export const createApp = () => {
   const app = express();
@@ -35,7 +35,7 @@ export const createApp = () => {
   // Before the origin check: Paystack is not a browser and proves itself with that signature.
   app.post('/api/payments/paystack-webhook', express.raw({ type: '*/*', limit: '200kb' }), paystackWebhook);
 
-  app.use('/uploads', express.static(uploadsRoot, { index: false, dotfiles: 'deny' }));
+  app.use('/uploads', imageRoutes);
 
   app.use('/api', limiters.api, requireTrustedOrigin);
   app.use(cookieParser());

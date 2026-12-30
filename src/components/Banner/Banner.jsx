@@ -1,5 +1,5 @@
 import { FaCalendarAlt, FaPalette, FaRulerHorizontal, FaWhatsapp } from 'react-icons/fa';
-import cloth from '../../assets/kente/custom-order.webp';
+import cloth from '../../assets/kente/kente3.jpg';
 import { CUSTOM_ORDER_MESSAGE, whatsappWith } from '../../brand';
 import { OutLink } from '../ui/ContactLinks';
 
@@ -12,15 +12,15 @@ const DETAILS = [
 export default function CustomOrders() {
   return (
     <section className="bg-sunk">
-      <div className="container grid items-center gap-8 py-10 sm:grid-cols-2 sm:gap-12 sm:py-14">
-        <img src={cloth} alt="Drawing of a gold, green, red and black kente cloth" width="900" height="640" loading="lazy" className="w-full rounded-md" />
+      <div className="container grid items-center gap-8 py-12 sm:grid-cols-2 sm:gap-14 sm:py-20">
+        <img src={cloth} alt="Three rolled kente cloths in gold, green and blue" width="570" height="714" loading="lazy" className="mx-auto aspect-square w-full max-w-md rounded-3xl object-cover" />
         <div>
-          <h2 className="text-4xl sm:text-5xl">Order kente made for you</h2>
+          <h2 className="text-2xl sm:text-3xl">Order kente made for you</h2>
           <p className="mt-3 text-muted">Send us three things on WhatsApp. We agree the details and the price with you there.</p>
           <dl className="mt-6 space-y-4">
             {DETAILS.map(({ icon: Icon, name, text }) => (
               <div key={name} className="grid grid-cols-[2.75rem_1fr] gap-x-4">
-                <span className="row-span-2 flex size-11 items-center justify-center rounded-full bg-gold text-coal" aria-hidden="true"><Icon size={18} /></span>
+                <span className="row-span-2 flex size-11 items-center justify-center rounded-full bg-gold/25 text-ink" aria-hidden="true"><Icon size={18} /></span>
                 <dt className="font-semibold">{name}</dt>
                 <dd className="text-muted">{text}</dd>
               </div>

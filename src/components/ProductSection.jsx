@@ -10,10 +10,10 @@ export default function ProductSection({ title, text, query, page }) {
   const { data: products, isLoading, error, refetch } = query;
   const Heading = page ? 'h1' : 'h2';
   return (
-    <section className="container py-10 sm:py-14">
+    <section className="container py-12 sm:py-20">
       <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
-          <Heading className="text-4xl sm:text-5xl">{title}</Heading>
+          <Heading className="text-2xl sm:text-3xl">{title}</Heading>
           <p className="mt-2 text-muted">{text}</p>
         </div>
         {!page && <Link to="/products" className="text-link inline-flex min-h-11 items-center">See all kente</Link>}

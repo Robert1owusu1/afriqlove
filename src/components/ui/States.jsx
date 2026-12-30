@@ -1,4 +1,4 @@
-import noPhoto from '../../assets/kente/no-photo.webp';
+import cloth from '../../assets/kente/kente4.jpg';
 
 export const Loading = ({ label = 'Loading' }) => (
   <div role="status" className="flex flex-col items-center gap-4 py-16 text-muted">
@@ -30,8 +30,8 @@ export const ErrorState = ({ title = 'This did not load', message, onRetry }) =>
 
 export const EmptyState = ({ title, children, action, picture = false }) => (
   <div className="mx-auto max-w-lg py-8 text-center">
-    {picture && <img src={noPhoto} alt="" width="500" height="500" className="mx-auto mb-5 size-40 rounded-md object-cover" />}
-    <p className="font-display text-2xl">{title}</p>
+    {picture && <img src={cloth} alt="" width="160" height="160" className="mx-auto mb-6 size-40 rounded-full object-cover" />}
+    <p className="font-bold text-2xl">{title}</p>
     {children && <div className="mt-2 text-muted">{children}</div>}
     {action && <div className="mt-5 flex flex-wrap justify-center gap-3">{action}</div>}
   </div>

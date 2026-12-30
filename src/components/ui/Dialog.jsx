@@ -40,7 +40,7 @@ export default function Dialog({ title, onClose, children, side = false, wide = 
     >
       <div className={`flex flex-col ${side ? 'h-full' : 'max-h-[92dvh]'}`}>
         <div className="flex items-center justify-between gap-3 border-b px-4 py-2">
-          <h2 id={titleId} className="min-w-0 text-2xl">{title}</h2>
+          <h2 id={titleId} className="min-w-0 text-xl">{title}</h2>
           <button type="button" onClick={onClose} className="icon-btn shrink-0" aria-label="Close"><FaTimes /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>

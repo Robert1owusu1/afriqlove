@@ -116,6 +116,8 @@ test('role changes and deactivation end existing sessions; admins cannot change 
 test('requests from other sites are blocked and get no CORS access', async () => {
   for (const origin of ['https://evil.vercel.app', 'https://shop.test.evil.com', 'null']) {
     assert.equal((await admin.api.put(`/api/products/${productId}`, { price: 1 }, { headers: { origin } })).status, 403, origin);
+    const quote = await guest.api.post('/api/orders/quote', { items: [{ productId, quantity: 1, size: 'S' }] }, { headers: { origin } });
+    assert.match(quote.json.message, /open the shop at https:\/\/shop\.test/);
     assert.equal((await admin.api.get('/api/products', { headers: { origin } })).headers.get('access-control-allow-origin'), null);
   }
   assert.equal((await guest.api.get('/api/products')).headers.get('access-control-allow-origin'), 'https://shop.test');
@@ -153,6 +155,10 @@ test('uploads accept only real images and re-encode them', async () => {
   const good = await send(Buffer.concat([png, Buffer.from('<?php evil ?>')]), '../../evil.php', 'image/png');
   assert.equal(good.status, 200, good.text);
   assert.match(good.json.image, /^\/uploads\/products\/[0-9a-f-]{36}\.webp$/);
-  assert.doesNotMatch((await admin.api.get(good.json.image)).text, /php/);
+  const shown = await guest.api.get(good.json.image);
+  assert.deepEqual([shown.status, shown.headers.get('content-type')], [200, 'image/webp']);
+  assert.match(shown.headers.get('cache-control'), /immutable/);
+  assert.doesNotMatch(shown.text, /php/);
+  for (const path of ['products/missing.webp', 'other/a.webp', 'products/..%2F..%2Fserver.js', 'products/a.svg']) assert.equal((await guest.api.get(`/uploads/${path}`)).status, 404, path);
   assert.equal((await admin.api.delete(`/api/upload/${good.json.filename}`)).status, 200);
 });

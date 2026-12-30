@@ -1,6 +1,6 @@
 import helmet from 'helmet';
 import cors from 'cors';
-import { env } from '../config/env.js';
+import { env, primaryFrontendUrl } from '../config/env.js';
 import { HttpError } from '../utils/httpError.js';
 
 const allowedOrigins = new Set(env.FRONTEND_URL);
@@ -23,6 +23,8 @@ export const setupSecurity = (app) => {
 // CSRF protection: browsers always send Origin on requests that change data, and a page cannot fake it.
 export const requireTrustedOrigin = (req, res, next) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
-  if (!allowedOrigins.has(req.get('origin'))) throw new HttpError(403, 'Request blocked');
+  if (!allowedOrigins.has(req.get('origin'))) {
+    throw new HttpError(403, `This address cannot take orders or sign you in. Please open the shop at ${primaryFrontendUrl}`);
+  }
   next();
 };

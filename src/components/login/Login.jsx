@@ -52,7 +52,7 @@ export default function Login() {
         <Field label="Email" name="email" type="email" inputMode="email" autoComplete="email" value={form.email} onChange={change} error={errors.email} />
         <Field label="Password" name="password" type="password" autoComplete="current-password" value={form.password} onChange={change} error={errors.password} />
         <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="rememberMe" checked={form.rememberMe} onChange={change} className="size-5 accent-leaf" />Keep me signed in</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="rememberMe" checked={form.rememberMe} onChange={change} className="size-5 accent-amber" />Keep me signed in</label>
           <Link to="/forgot-password" className="text-link inline-flex min-h-11 items-center">Forgot password?</Link>
         </div>
         <button type="submit" disabled={isLoading} className="btn btn-primary w-full text-lg">{isLoading ? 'Signing in…' : 'Sign in'}</button>

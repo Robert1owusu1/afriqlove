@@ -1,4 +1,12 @@
 {
+  "redirects": [
+    {
+      "source": "/((?!api/|uploads/).*)",
+      "has": [{ "type": "host", "value": "ecom-(itcu|wie3).*\\.vercel\\.app" }],
+      "destination": "https://afriqlovekente.vercel.app/$1",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://afriqlovekente.onrender.com/api/:path*" },
     { "source": "/uploads/:path*", "destination": "https://afriqlovekente.onrender.com/uploads/:path*" },

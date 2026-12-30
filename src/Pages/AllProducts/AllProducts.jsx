@@ -79,7 +79,7 @@ export default function AllProducts() {
 
   return (
     <div className="container py-8 sm:py-12">
-      <h1 className="text-5xl">Shop Kente</h1>
+      <h1 className="text-3xl sm:text-4xl">Shop Kente</h1>
       <p className="mt-2 text-muted">Ready-made kente you can order now.</p>
 
       {error && !products ? <div className="mt-8"><ErrorState title="The kente did not load" message={errorMessage(error)} onRetry={refetch} /></div>
@@ -90,7 +90,7 @@ export default function AllProducts() {
         ) : (
           <div className="mt-6 lg:grid lg:grid-cols-[15rem_1fr] lg:gap-10">
             <aside aria-label="Filters" className="hidden lg:block">
-              <h2 className="mb-4 text-2xl">Filter</h2>
+              <h2 className="mb-4 text-xl">Filter</h2>
               <FilterFields options={options} values={values} set={set} />
             </aside>
             <div className="min-w-0">

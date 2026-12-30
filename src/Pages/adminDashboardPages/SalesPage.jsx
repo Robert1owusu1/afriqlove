@@ -17,7 +17,7 @@ export const MonthlySales = ({ months }) => {
   const highest = Math.max(...months.map((month) => month.sales), 1);
   return (
     <section>
-      <h2 className="text-3xl">Paid sales by month</h2>
+      <h2 className="text-2xl">Paid sales by month</h2>
       <p className="mt-1 text-muted">By the date of the order. Unpaid orders are not counted.</p>
       <table className="mt-4 w-full">
         <thead className="sr-only"><tr><th scope="col">Month</th><th scope="col">Bar</th><th scope="col">Sales</th></tr></thead>
@@ -47,7 +47,7 @@ export default function SalesPage() {
       <div className="mt-10 grid gap-10 lg:grid-cols-[2fr_1fr]">
         <MonthlySales months={stats.byMonth} />
         <section>
-          <h2 className="text-3xl">Orders by status</h2>
+          <h2 className="text-2xl">Orders by status</h2>
           <dl className="mt-4">{stats.byStatus.map(({ status, count }) => <div key={status} className="flex justify-between border-b py-2.5"><dt>{ORDER_STATUS[status]}</dt><dd className="font-semibold tabular-nums">{count}</dd></div>)}</dl>
         </section>
       </div>

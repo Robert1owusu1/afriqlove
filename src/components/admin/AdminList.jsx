@@ -31,7 +31,7 @@ export default function AdminList({ label, query, rows, columns, empty }) {
 
 export const AdminTitle = ({ title, count, children }) => (
   <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-    <h1 className="text-4xl">{title}{count !== undefined && <span className="ml-3 font-sans text-lg text-muted">{count}</span>}</h1>
+    <h1 className="text-2xl sm:text-3xl">{title}{count !== undefined && <span className="ml-3 text-lg font-normal tracking-normal text-muted">{count}</span>}</h1>
     <div className="flex flex-wrap gap-3">{children}</div>
   </div>
 );

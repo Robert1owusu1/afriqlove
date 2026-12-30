@@ -1,6 +1,7 @@
-import { env } from './config/env.js';
+import { env, isProduction } from './config/env.js';
 import pool from './config/db.js';
 import { createApp } from './app.js';
+import { usesR2 } from './services/storage.js';
 import { migrate, pendingMigrations } from './migrations/index.js';
 
 const start = async () => {
@@ -12,6 +13,8 @@ const start = async () => {
   if (pending.length) {
     throw new Error(`Database changes are waiting (${pending.join(', ')}). Back up, then run "npm run migrate".`);
   }
+
+  if (isProduction && !usesR2) console.warn('Photo storage is not set up, so photos cannot be uploaded. Add the R2_ settings.');
 
   const server = createApp().listen(env.PORT, () => console.log(`API listening on port ${env.PORT} (${env.NODE_ENV})`));
   const stop = () => server.close(async () => {

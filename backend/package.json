@@ -19,6 +19,7 @@
   "author": "Robert",
   "license": "ISC",
   "dependencies": {
+    "aws4fetch": "^1.0.20",
     "axios": "^1.12.2",
     "bcryptjs": "^3.0.2",
     "compression": "^1.8.1",

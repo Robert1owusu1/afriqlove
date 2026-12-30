@@ -57,6 +57,7 @@ export default function Register() {
         <Field {...props('email', 'Email')} type="email" inputMode="email" autoComplete="email" />
         <Field {...props('password', 'Password')} type="password" autoComplete="new-password" hint="At least 8 characters." />
         <button type="submit" disabled={isLoading} className="btn btn-primary w-full text-lg">{isLoading ? 'Creating your account…' : 'Create account'}</button>
+        <p className="text-sm text-muted">See <Link to="/privacy" className="text-link">what we do with your information</Link>.</p>
       </form>
       <SocialLogin />
       <p className="mt-6">Already have an account? <Link to={withRedirect('/login', target)} className="text-link inline-flex min-h-11 items-center">Sign in</Link></p>
