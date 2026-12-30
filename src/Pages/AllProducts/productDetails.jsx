@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { FaSearchPlus, FaWhatsapp } from 'react-icons/fa';
+import { FaChevronLeft, FaSearchPlus, FaShoppingCart, FaWhatsapp } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { BRAND, whatsappWith } from '../../brand';
 import { needsChoice, toCartItem } from '../../cart';
@@ -42,8 +42,8 @@ const Product = ({ product }) => {
   const choose = (name) => (value) => { setChoice({ ...choice, [name]: value }); setAdded(false); };
 
   return (
-    <div className="grid gap-8 md:grid-cols-2 lg:gap-14">
-      <button type="button" onClick={() => setZoomed(true)} className="group relative self-start overflow-hidden rounded-md" aria-label={`Make the photo of ${product.title} bigger`}>
+    <div className="panel grid gap-8 border-0 sm:p-6 sm:shadow-xl md:grid-cols-2 lg:gap-10">
+      <button type="button" onClick={() => setZoomed(true)} className="group relative self-start overflow-hidden rounded-xl" aria-label={`Make the photo of ${product.title} bigger`}>
         <ProductImage src={product.img} alt={product.title} eager className="aspect-[4/5] w-full transition-transform duration-300 group-hover:scale-105" />
         <span className="absolute bottom-3 right-3 flex size-11 items-center justify-center rounded-full bg-cream text-coal shadow-sm"><FaSearchPlus aria-hidden="true" /></span>
       </button>
@@ -60,7 +60,7 @@ const Product = ({ product }) => {
           </div>
         </div>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <button type="button" onClick={add} className="btn btn-primary flex-1 text-lg">Add to cart</button>
+          <button type="button" onClick={add} className="btn btn-primary flex-1 text-lg"><FaShoppingCart aria-hidden="true" />Add to Cart</button>
           <OutLink href={whatsappWith(question)} className="btn btn-outline flex-1"><FaWhatsapp aria-hidden="true" />Ask about it</OutLink>
         </div>
         {added && <Link to="/cartpage" className="btn btn-gold mt-3 w-full">Go to cart</Link>}
@@ -93,8 +93,8 @@ export default function ProductDetails() {
   usePageTitle(product?.title ?? 'Kente');
 
   return (
-    <div className="container py-6 sm:py-10">
-      <Link to="/products" className="text-link mb-4 inline-flex min-h-11 items-center">Back to all kente</Link>
+    <div className="container max-w-6xl py-6 sm:py-10">
+      <Link to="/products" className="mb-4 inline-flex min-h-11 items-center gap-3 text-muted hover:text-accent"><FaChevronLeft size={13} aria-hidden="true" />Back to Products</Link>
       {product ? <Product key={product.id} product={product} />
         : isFetching ? <Loading label="Loading this cloth" />
           : [400, 404].includes(error?.status) ? (

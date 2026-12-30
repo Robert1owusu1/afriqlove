@@ -3,7 +3,7 @@ import { FaEye, FaEyeSlash } from 'react-icons/fa';
 
 // A label, its input, a hint and an error, joined up for screen readers.
 // Pass as="select" or as="textarea" for the other kinds.
-export default function Field({ label, error, hint, as: Tag = 'input', className = '', optional = false, children, ...props }) {
+export default function Field({ label, error, hint, as: Tag = 'input', className = '', optional = false, icon: Icon, children, ...props }) {
   const autoId = useId();
   const id = props.id ?? autoId;
   const [shown, setShown] = useState(false);
@@ -15,13 +15,14 @@ export default function Field({ label, error, hint, as: Tag = 'input', className
         {label}{optional && <span className="font-normal text-muted"> (optional)</span>}
       </label>
       <div className="relative">
+        {Icon && <Icon aria-hidden="true" className="pointer-events-none absolute left-4 top-3.5 text-muted" />}
         <Tag
           {...props}
           id={id}
           type={isPassword && shown ? 'text' : props.type}
           aria-invalid={error ? true : undefined}
           aria-describedby={note || undefined}
-          className={`field ${isPassword ? 'pr-12' : ''} ${Tag === 'textarea' ? 'min-h-32' : ''}`}
+          className={`field ${isPassword ? 'pr-12' : ''} ${Icon ? 'pl-11' : ''} ${Tag === 'textarea' ? 'min-h-32' : ''}`}
         >
           {children}
         </Tag>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { FaSearch, FaSlidersH, FaTimes } from 'react-icons/fa';
+import { FaFilter, FaSearch, FaTimes } from 'react-icons/fa';
 import { BRAND } from '../../brand';
 import ProductCard, { GRID } from '../../components/ProductCard';
 import { OutLink } from '../../components/ui/ContactLinks';
@@ -59,7 +59,7 @@ export default function AllProducts() {
 
   const values = Object.fromEntries(['search', 'sort', ...FILTERS].map((name) => [name, params.get(name) ?? '']));
   const { search } = values;
-  usePageTitle(search ? `Search: ${search}` : 'Shop Kente');
+  usePageTitle(search ? `Search: ${search}` : 'All Products');
   const { currentData: products, isFetching, error, refetch } = useGetProductsQuery({ search, limit: 500 });
 
   const set = (changes) => {
@@ -78,9 +78,11 @@ export default function AllProducts() {
   const empty = products?.length === 0 && !search;
 
   return (
-    <div className="container py-8 sm:py-12">
-      <h1 className="text-3xl sm:text-4xl">Shop Kente</h1>
-      <p className="mt-2 text-muted">Ready-made kente you can order now.</p>
+    <div className="bg-soft"><div className="container py-10 sm:py-12">
+      <div className="text-center">
+        <h1 className="text-4xl sm:text-5xl">All Products</h1>
+        <p className="mt-4 text-lg text-muted">Ready-made Bonwire kente you can order now.</p>
+      </div>
 
       {error && !products ? <div className="mt-8"><ErrorState title="The kente did not load" message={errorMessage(error)} onRetry={refetch} /></div>
         : empty ? (
@@ -88,28 +90,22 @@ export default function AllProducts() {
             No kente is listed yet. Tell us what you need and we will help you.
           </EmptyState>
         ) : (
-          <div className="mt-6 lg:grid lg:grid-cols-[15rem_1fr] lg:gap-10">
-            <aside aria-label="Filters" className="hidden lg:block">
-              <h2 className="mb-4 text-xl">Filter</h2>
-              <FilterFields options={options} values={values} set={set} />
-            </aside>
-            <div className="min-w-0">
-              <div className="flex flex-wrap gap-3">
-                <ShopSearch search={search} onSearch={(value) => set({ search: value })} />
-                <div className="flex w-full gap-3 sm:w-auto">
-                  <button type="button" onClick={() => setFiltersOpen(true)} className="btn btn-outline flex-1 px-3 lg:hidden"><FaSlidersH aria-hidden="true" />Filter{active.length > 0 && ` (${active.length})`}</button>
-                  <select aria-label="Sort by" value={values.sort || 'newest'} onChange={(event) => set({ sort: event.target.value === 'newest' ? '' : event.target.value })} className="field flex-1 sm:w-auto">
-                    {Object.entries(SORTS).map(([key, { name }]) => <option key={key} value={key}>{name}</option>)}
-                  </select>
-                </div>
+          <div className="mt-8">
+            <div>
+              <div className="panel flex flex-wrap items-center gap-3 border-0 p-4 shadow-lg">
+                <button type="button" onClick={() => setFiltersOpen(true)} className="btn btn-gold"><FaFilter aria-hidden="true" />Filters{active.length > 0 && ` (${active.length})`}</button>
+                <select aria-label="Sort by" value={values.sort || 'newest'} onChange={(event) => set({ sort: event.target.value === 'newest' ? '' : event.target.value })} className="field w-auto flex-1 sm:order-3 sm:flex-none">
+                  {Object.entries(SORTS).map(([key, { name }]) => <option key={key} value={key}>{name}</option>)}
+                </select>
+                <div className="flex w-full sm:w-auto sm:flex-1"><ShopSearch search={search} onSearch={(value) => set({ search: value })} /></div>
               </div>
 
               <div className="my-4 flex min-h-11 flex-wrap items-center gap-2">
                 <p role="status" className="mr-2 text-muted">
-                  {products ? `${shown.length} ${shown.length === 1 ? 'cloth' : 'cloths'}${search ? ` for “${search}”` : ''}` : 'Loading…'}
+                  {products ? `${shown.length} ${shown.length === 1 ? 'product' : 'products'}${search ? ` for “${search}”` : ''}` : 'Loading…'}
                 </p>
                 {active.map((name) => (
-                  <button key={name} type="button" onClick={() => set({ [name]: '' })} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-sunk px-4 text-sm font-semibold" aria-label={`Remove filter ${describe(name)}`}>{describe(name)}<FaTimes size={11} aria-hidden="true" /></button>
+                  <button key={name} type="button" onClick={() => set({ [name]: '' })} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gold/20 px-4 text-sm font-semibold" aria-label={`Remove filter ${describe(name)}`}>{describe(name)}<FaTimes size={11} aria-hidden="true" /></button>
                 ))}
                 {active.length > 1 && <button type="button" onClick={clear} className="text-link min-h-11 px-2">Clear all</button>}
               </div>
@@ -129,7 +125,7 @@ export default function AllProducts() {
                   </EmptyState>
                 ) : (
                   <>
-                    <ul className={`${GRID} lg:grid-cols-3!`}>
+                    <ul className={GRID}>
                       {shown.slice(0, count).map((product, index) => <li key={product.id}><ProductCard product={product} eager={index < 2} /></li>)}
                     </ul>
                     {shown.length > count && <div className="mt-10 text-center"><button type="button" onClick={() => setMore({ address, count: count + PAGE })} className="btn btn-outline">Show more ({shown.length - count} left)</button></div>}
@@ -148,6 +144,6 @@ export default function AllProducts() {
           </div>
         </Dialog>
       )}
-    </div>
+    </div></div>
   );
 }

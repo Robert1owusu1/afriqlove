@@ -5,7 +5,7 @@ import { cedis } from '../../money';
 import { useGetProductsQuery } from '../../slices/productsApiSlice';
 import ProductImage from '../ui/ProductImage';
 
-export default function SearchBox({ autoFocus = false }) {
+export default function SearchBox() {
   const [text, setText] = useState('');
   const [term, setTerm] = useState('');
   const [open, setOpen] = useState(false);
@@ -45,20 +45,18 @@ export default function SearchBox({ autoFocus = false }) {
       <input
         ref={input}
         type="search"
-        // Opened by the search button, so the keyboard should appear straight away.
-        autoFocus={autoFocus}
         value={text}
         maxLength={100}
         onChange={(event) => { setText(event.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
         placeholder="Search kente"
         aria-label="Search kente"
-        className="field pr-12"
+        className="field rounded-full pl-4 pr-12"
       />
-      <button type="submit" className="icon-btn absolute right-0 top-0" aria-label="Search"><FaSearch /></button>
+      <button type="submit" className="icon-btn absolute right-0 top-0 rounded-full text-muted" aria-label="Search"><FaSearch /></button>
       {ready && (
         // Safari does not focus a link when it is pressed, which would close the list before the click.
-        <div onMouseDown={(event) => event.preventDefault()} className="panel absolute inset-x-0 top-full z-40 mt-1 overflow-hidden shadow-lg">
+        <div onMouseDown={(event) => event.preventDefault()} className="panel absolute right-0 top-full z-40 w-full lg:w-96 mt-1 overflow-hidden shadow-lg">
           <p role="status" className={products?.length ? 'sr-only' : 'p-4 text-muted'}>
             {isError ? 'Search is not working right now. Please try again.' : isFetching && !products ? 'Searching…'
               : products?.length ? `${products.length} suggestions` : `Nothing found for “${term}”.`}
