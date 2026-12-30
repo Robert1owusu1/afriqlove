@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FaEnvelope, FaLock } from 'react-icons/fa';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '../../errorMessage';
@@ -46,11 +47,11 @@ export default function Login() {
   };
 
   return (
-    <AuthLayout title="Sign in" text={target === '/checkout' ? 'Sign in to finish your order. Your cart is saved.' : 'See your orders and check out faster.'}>
+    <AuthLayout title="Welcome back" text={target === '/checkout' ? 'Sign in to finish your order. Your cart is saved.' : 'See your orders and check out faster.'}>
       <form onSubmit={submit} noValidate className="space-y-5">
         <FormProblem>{errors.form}</FormProblem>
-        <Field label="Email" name="email" type="email" inputMode="email" autoComplete="email" value={form.email} onChange={change} error={errors.email} />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" value={form.password} onChange={change} error={errors.password} />
+        <Field icon={FaEnvelope} label="Email" name="email" type="email" inputMode="email" autoComplete="email" value={form.email} onChange={change} error={errors.email} />
+        <Field icon={FaLock} label="Password" name="password" type="password" autoComplete="current-password" value={form.password} onChange={change} error={errors.password} />
         <div className="flex flex-wrap items-center justify-between gap-x-4">
           <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="rememberMe" checked={form.rememberMe} onChange={change} className="size-5 accent-amber" />Keep me signed in</label>
           <Link to="/forgot-password" className="text-link inline-flex min-h-11 items-center">Forgot password?</Link>
@@ -58,7 +59,7 @@ export default function Login() {
         <button type="submit" disabled={isLoading} className="btn btn-primary w-full text-lg">{isLoading ? 'Signing in…' : 'Sign in'}</button>
       </form>
       <SocialLogin />
-      <p className="mt-6">New here? <Link to={withRedirect('/register', target)} className="text-link inline-flex min-h-11 items-center">Create an account</Link></p>
+      <p className="mt-6 text-center">New here? <Link to={withRedirect('/register', target)} className="text-link inline-flex min-h-11 items-center">Create an account</Link></p>
     </AuthLayout>
   );
 }

@@ -30,25 +30,20 @@ export default function ContactUs() {
   };
 
   return (
-    <div className="container py-10 sm:py-14">
-      <h1 className="text-3xl sm:text-4xl">Contact Us</h1>
-      <p className="mt-2 text-muted">Call, send a message or write to us below.</p>
-      <div className="mt-8 grid gap-10 lg:grid-cols-2">
-        <div>
-          <ul className="grid gap-3 sm:grid-cols-2">
+    <div className="bg-linear-to-br from-[#111827] via-black to-[#1f2937] sm:px-6 sm:py-16">
+      <div className="mx-auto grid max-w-6xl gap-8 bg-linear-to-br from-[#26272b] to-[#2c3440] px-4 py-10 text-white sm:rounded-2xl sm:p-12 lg:grid-cols-2">
+        <div className="dark-area">
+          <h1 className="text-3xl text-[#facc15] sm:text-4xl">Get in Touch</h1>
+          <p className="mt-4 text-gray-200">Do you have a question about our kente or a custom order? Call, send a message or write to us here.</p>
+          <ul className="mt-5">
             {Object.values(CONTACTS).map(({ name, detail, href, icon: Icon }) => (
-              <li key={name}>
-                <OutLink href={href} className="panel flex min-h-20 items-center gap-4 px-4 hover:bg-sunk">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-strong text-cream"><Icon size={19} aria-hidden="true" /></span>
-                  <span className="min-w-0"><span className="block font-semibold">{name}</span><span className="block break-words text-sm text-muted">{detail}</span></span>
-                </OutLink>
-              </li>
+              <li key={name}><OutLink href={href} className="inline-flex min-h-11 items-center gap-3 hover:text-[#facc15]"><Icon size={17} aria-hidden="true" className="text-[#facc15]" />{name}: {detail}</OutLink></li>
             ))}
+            <li className="flex min-h-11 items-center gap-3"><FaMapMarkerAlt size={17} aria-hidden="true" className="text-[#facc15]" />{BRAND.location}</li>
           </ul>
-          <p className="mt-6 flex items-center gap-3"><FaMapMarkerAlt aria-hidden="true" />{BRAND.location}</p>
         </div>
-        <form onSubmit={submit} noValidate className="panel space-y-5 p-5 sm:p-7">
-          <h2 className="text-2xl">Write a message</h2>
+        <form onSubmit={submit} noValidate className="panel text-ink space-y-5 border-0 p-5 sm:p-8">
+          <h2 className="text-2xl">Send us a message</h2>
           <p className="text-muted">The button opens WhatsApp with your message ready. Press send there.</p>
           <Field label="Your name" name="name" autoComplete="name" maxLength={100} value={form.name} onChange={change} error={errors.name} />
           <Field label="Message" name="message" as="textarea" maxLength={1000} value={form.message} onChange={change} error={errors.message} />

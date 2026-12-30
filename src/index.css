@@ -9,11 +9,13 @@
   --page: #ffffff;
   --surface: #ffffff;
   --sunk: #faf7f0;
-  --ink: #1a1611;
-  --muted: #5f574b;
-  --line: #e9e2d5;
-  --control: #8a8070;
-  --strong: #1a1611;
+  --soft: #f8fafc;
+  --soft-2: #f3f4f6;
+  --ink: #1f2937;
+  --muted: #4b5563;
+  --line: #e5e7eb;
+  --control: #7b8290;
+  --strong: #1f2937;
   --link: #92400e;
   --danger: #b91c1c;
   --danger-soft: #fef2f2;
@@ -21,30 +23,36 @@
 }
 .dark {
   color-scheme: dark;
-  --page: #14110d;
-  --surface: #1e1a15;
-  --sunk: #1a1712;
-  --ink: #faf7f0;
-  --muted: #c5bcab;
-  --line: #39322a;
-  --control: #8f8472;
-  --strong: #5a4520;
-  --link: #ffc25c;
+  --page: #111827;
+  --surface: #1f2937;
+  --sunk: #0b1120;
+  --soft: #111827;
+  --soft-2: #1f2937;
+  --ink: #f9fafb;
+  --muted: #d1d5db;
+  --line: #374151;
+  --control: #8b93a1;
+  --strong: #4b5563;
+  --link: #fbbf24;
   --danger: #fca5a5;
-  --danger-soft: #42201c;
-  --good-soft: #1d3a27;
+  --danger-soft: #4a1d1d;
+  --good-soft: #163b2a;
 }
 
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
   --color-sunk: var(--sunk);
+  --color-soft: var(--soft);
+  --color-soft-2: var(--soft-2);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-control: var(--control);
   --color-strong: var(--strong);
   --color-link: var(--link);
+  /* The same colour for words that are not links. text-link also underlines. */
+  --color-accent: var(--link);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-good-soft: var(--good-soft);
@@ -59,7 +67,7 @@
   margin-inline: auto;
   padding-inline: 1rem;
   @media (width >= theme(--breakpoint-sm)) {
-    padding-inline: 2rem;
+    padding-inline: 3rem;
   }
 }
 
@@ -83,14 +91,14 @@
 }
 @utility btn-primary {
   background-color: #ed8900;
-  color: #1a1611;
+  color: #111827;
   &:hover:not(:disabled) {
     background-color: #fea928;
   }
 }
 @utility btn-gold {
   background-color: #fea928;
-  color: #1a1611;
+  color: #111827;
   &:hover:not(:disabled) {
     background-color: #ffc25c;
   }

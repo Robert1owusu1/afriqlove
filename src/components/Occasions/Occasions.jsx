@@ -23,7 +23,7 @@ export default function Occasions() {
             <li key={name} className="border-b">
               <OutLink href={whatsappWith(`Hello ${BRAND.name}, I am looking for kente for ${ask}.`)} className="group flex min-h-14 items-center justify-between text-lg font-semibold">
                 <span className="group-hover:underline underline-offset-4">{name}</span>
-                <span className="flex items-center gap-3 text-sm font-normal text-muted">Ask on WhatsApp<FaArrowRight aria-hidden="true" className="text-link transition-transform group-hover:translate-x-1" /></span>
+                <span className="flex items-center gap-3 text-sm font-normal text-muted">Ask on WhatsApp<FaArrowRight aria-hidden="true" className="text-accent transition-transform group-hover:translate-x-1" /></span>
               </OutLink>
             </li>
           ))}

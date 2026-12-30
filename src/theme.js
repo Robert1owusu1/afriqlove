@@ -9,7 +9,7 @@ const read = () => {
 
 export const applyTheme = (theme) => {
   document.documentElement.classList.toggle('dark', theme === 'dark');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#14110d' : '#ffffff');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#705227' : '#ffdda9');
   try {
     localStorage.setItem('theme', theme);
   } catch {
