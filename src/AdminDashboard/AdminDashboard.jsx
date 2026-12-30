@@ -52,7 +52,6 @@ export default function AdminDashboard() {
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15rem_1fr]">
       <header className="border-b bg-sunk lg:border-b-0 lg:border-r">
         <div className="lg:sticky lg:top-0">
-          <div className="kente-strip" aria-hidden="true" />
           <div className="flex items-center justify-between gap-3 px-4 py-2 lg:block lg:py-5">
             <Logo className="h-12 lg:h-24" />
             <div className="flex items-center gap-1 lg:mt-3 lg:gap-4">
@@ -62,7 +61,7 @@ export default function AdminDashboard() {
           </div>
           <nav aria-label="Shop admin" className="grid grid-cols-3 gap-1 px-2 pb-2 sm:grid-cols-6 lg:grid-cols-1 lg:px-3">
             {SECTIONS.map(({ id, name, icon: Icon }) => (
-              <button key={id} type="button" onClick={() => open(id)} aria-current={id === current.id ? 'page' : undefined} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-2 text-sm font-semibold lg:justify-start lg:gap-3 lg:px-4 lg:text-base ${id === current.id ? 'bg-leaf text-cream' : 'hover:bg-page'}`}><Icon aria-hidden="true" className="shrink-0" />{name}</button>
+              <button key={id} type="button" onClick={() => open(id)} aria-current={id === current.id ? 'page' : undefined} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-2 text-sm font-semibold lg:justify-start lg:gap-3 lg:px-4 lg:text-base ${id === current.id ? 'bg-strong text-cream' : 'hover:bg-page'}`}><Icon aria-hidden="true" className="shrink-0" />{name}</button>
             ))}
           </nav>
         </div>

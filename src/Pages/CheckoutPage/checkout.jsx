@@ -38,7 +38,7 @@ const checkDetails = (form) => {
 const Done = ({ order, result }) => (
   <div className="container py-12">
     <div role="status" className="panel mx-auto max-w-xl p-7 text-center">
-      <h1 className="text-4xl">{result === 'paid' ? 'Thank you. We have your order' : 'We are checking your payment'}</h1>
+      <h1 className="text-2xl sm:text-3xl">{result === 'paid' ? 'Thank you. We have your order' : 'We are checking your payment'}</h1>
       <p className="mt-3">{result === 'paid' ? 'Your payment was received.' : 'Please do not pay again yet. Your orders page will show when the payment is confirmed.'}</p>
       <p className="mt-3 text-muted">Order number <strong className="break-all text-ink">{order.orderNumber}</strong></p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -144,7 +144,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="container py-8 sm:py-12">
-      <h1 className="text-5xl">Checkout</h1>
+      <h1 className="text-3xl sm:text-4xl">Checkout</h1>
       <ol className="mt-5 flex max-w-md gap-3">
         {['Delivery details', 'Payment'].map((name, index) => (
           <li key={name} aria-current={step === index + 1 ? 'step' : undefined} className={`flex-1 border-t-4 pt-2 ${step > index ? 'border-gold font-semibold' : 'border-line text-muted'}`}>{index + 1}. {name}</li>
@@ -153,7 +153,7 @@ export default function CheckoutPage() {
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_23rem] lg:gap-14">
         <div>
-          <h2 ref={heading} tabIndex={-1} className="mb-5 text-3xl outline-none">{step === 1 ? 'Where should we deliver?' : 'How will you pay?'}</h2>
+          <h2 ref={heading} tabIndex={-1} className="mb-5 text-2xl outline-none">{step === 1 ? 'Where should we deliver?' : 'How will you pay?'}</h2>
           {problem && <p role="alert" className="mb-5 rounded-md bg-danger-soft p-4 font-semibold">{problem}</p>}
 
           {step === 1 ? (
@@ -176,7 +176,7 @@ export default function CheckoutPage() {
                 <legend className="sr-only">Payment method</legend>
                 {METHODS.map(({ id, name, text, icon: Icon }) => (
                   <label key={id} className={`panel flex min-h-20 cursor-pointer items-center gap-4 px-4 py-3 ${method === id ? 'border-link! ring-1 ring-link' : ''}`}>
-                    <input type="radio" name="method" value={id} checked={method === id} onChange={() => setMethod(id)} className="size-5 shrink-0 accent-leaf" />
+                    <input type="radio" name="method" value={id} checked={method === id} onChange={() => setMethod(id)} className="size-5 shrink-0 accent-amber" />
                     <Icon size={22} aria-hidden="true" className="shrink-0" />
                     <span><span className="block font-semibold">{name}</span><span className="block text-sm text-muted">{text}</span></span>
                   </label>
@@ -196,7 +196,7 @@ export default function CheckoutPage() {
               <button type="button" onClick={placeAndPay} disabled={busy || !quote} className="btn btn-primary mt-6 w-full text-lg">
                 {busy ? 'Opening payment…' : quote ? `Pay ${cedis(quote.total)}` : 'Working out your total…'}
               </button>
-              <p className="mt-3 text-sm text-muted">You pay in a secure Paystack window. We never see your card or Mobile Money PIN.</p>
+              <p className="mt-3 text-sm text-muted">You pay in a secure Paystack window. We never see your card or Mobile Money PIN. Read more about <Link to="/delivery" className="text-link">delivery and payment</Link>.</p>
             </div>
           )}
         </div>

@@ -11,7 +11,7 @@ export default function Choice({ label, options, value, onChange, error }) {
         {options.map((option) => (
           <label key={option} className="cursor-pointer">
             <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} className="peer sr-only" />
-            <span className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-control bg-surface px-4 peer-checked:border-leaf peer-checked:bg-leaf peer-checked:font-semibold peer-checked:text-cream peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-link">{option}</span>
+            <span className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-control bg-surface px-4 peer-checked:border-strong peer-checked:bg-strong peer-checked:font-semibold peer-checked:text-cream peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-link">{option}</span>
           </label>
         ))}
       </div>

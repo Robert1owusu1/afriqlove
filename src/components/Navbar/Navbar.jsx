@@ -73,7 +73,7 @@ export default function Navbar() {
   const toggle = (what) => setOpened({ place, what: open === what ? '' : what });
 
   return (
-    <header className="sticky top-0 z-30 bg-page">
+    <header className="sticky top-0 z-30 border-b bg-page">
       <div className="container flex min-h-16 items-center gap-1 py-1.5 lg:gap-5">
         <Link to="/" className="mr-auto shrink-0 rounded-md lg:mr-0"><Logo className="h-12 lg:h-16" /></Link>
         <div className="mx-auto hidden w-full max-w-md lg:block"><SearchBox /></div>
@@ -105,7 +105,6 @@ export default function Navbar() {
           ))}
         </nav>
       )}
-      <div className="kente-strip" aria-hidden="true" />
       {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} />}
     </header>
   );

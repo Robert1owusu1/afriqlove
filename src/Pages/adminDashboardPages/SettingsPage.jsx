@@ -37,7 +37,7 @@ const Form = ({ settings }) => {
     <form onSubmit={submit} noValidate className="panel max-w-xl space-y-5 p-5 sm:p-6">
       <Field {...props('shippingCost', `Delivery fee in ${BRAND.currency}`)} type="number" inputMode="decimal" min="0" step="0.01" hint={`Used on orders below ${BRAND.currency} 50. Larger orders have free delivery.`} />
       <Field {...props('taxRate', 'Tax in %')} type="number" inputMode="decimal" min="0" max="100" step="0.01" hint="Added on top of the price of the cloth. Use 0 for no tax." />
-      <Field {...props('email', 'Shop email')} type="email" optional hint="For your own records. Customers do not see it." />
+      <Field {...props('email', 'Shop email')} type="email" optional hint="New paid orders are announced here. Customers do not see it." />
       <button type="submit" disabled={isLoading} className="btn btn-primary">{isLoading ? 'Saving…' : 'Save settings'}</button>
     </form>
   );

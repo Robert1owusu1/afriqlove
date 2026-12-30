@@ -17,6 +17,8 @@ const AllProducts = lazy(() => import('./Pages/AllProducts/AllProducts'));
 const ProductDetails = lazy(() => import('./Pages/AllProducts/productDetails'));
 const AboutUs = lazy(() => import('./Pages/About_Us/AboutsUs'));
 const ContactUs = lazy(() => import('./Pages/About_Us/ContactUs'));
+const DeliveryAndPayment = lazy(() => import('./Pages/Help/DeliveryAndPayment'));
+const Privacy = lazy(() => import('./Pages/Help/Privacy'));
 const CartPage = lazy(() => import('./Pages/Cartpage/CartPge'));
 const CheckoutPage = lazy(() => import('./Pages/CheckoutPage/checkout'));
 const UserProfile = lazy(() => import('./Pages/UserProfile/UserProfile'));
@@ -43,6 +45,8 @@ const App = () => (
             <Route path="/trendingproducts" element={<Trending page />} />
             <Route path="/aboutus" element={<AboutUs />} />
             <Route path="/contactus" element={<ContactUs />} />
+            <Route path="/delivery" element={<DeliveryAndPayment />} />
+            <Route path="/privacy" element={<Privacy />} />
             <Route path="/cartpage" element={<CartPage />} />
             <Route element={<PrivateRoute />}>
               <Route path="/profile" element={<UserProfile />} />

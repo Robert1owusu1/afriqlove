@@ -63,14 +63,14 @@ export default function CartPage() {
   }
   return (
     <div className="container py-8 sm:py-12">
-      <h1 className="text-5xl">Your cart</h1>
+      <h1 className="text-3xl sm:text-4xl">Your cart</h1>
       <p className="mt-2 text-muted">{cartCount} {cartCount === 1 ? 'item' : 'items'}</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem] lg:gap-14">
         <ul>
           {cartItems.map((item, index) => <Line key={`${item.id}-${index}`} item={item} index={index} serverLine={quote?.items[index]} />)}
         </ul>
         <section aria-label="Order summary" className="panel self-start p-5 lg:sticky lg:top-40">
-          <h2 className="mb-4 text-2xl">Order summary</h2>
+          <h2 className="mb-4 text-xl">Order summary</h2>
           {incomplete ? <p>Choose a size and colour for every cloth to see your total.</p>
             : error ? <ErrorState title="We could not work out your total" message={errorMessage(error)} onRetry={refetch} />
               : quote ? <OrderTotals quote={quote} /> : <Loading label="Working out your total" />}

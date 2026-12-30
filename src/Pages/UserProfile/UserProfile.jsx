@@ -88,7 +88,7 @@ const Settings = ({ user }) => {
   };
   return (
     <div className="space-y-6">
-      <h2 className="text-3xl">Settings</h2>
+      <h2 className="text-2xl">Settings</h2>
       <section className="panel p-5 sm:p-6">
         <h3 className="mb-4 text-lg font-semibold">Your details</h3>
         <Picture user={user} />
@@ -121,11 +121,11 @@ const Overview = ({ user, onSeeOrders }) => {
       )}
       <dl className="grid grid-cols-2 gap-4">
         {[['Orders', orders ? orders.length : '–'], ['Paid so far', orders ? cedis(paid.reduce((sum, order) => sum + Number(order.totalAmount), 0)) : '–']].map(([name, value]) => (
-          <div key={name} className="border-t-4 border-gold pt-3"><dt className="text-muted">{name}</dt><dd className="font-display text-2xl sm:text-3xl">{value}</dd></div>
+          <div key={name} className="border-t-4 border-gold pt-3"><dt className="text-muted">{name}</dt><dd className="font-bold text-2xl sm:text-3xl">{value}</dd></div>
         ))}
       </dl>
       <div className="mb-4 mt-9 flex flex-wrap items-end justify-between gap-2">
-        <h2 className="text-3xl">Latest orders</h2>
+        <h2 className="text-2xl">Latest orders</h2>
         {orders?.length > 2 && <button type="button" onClick={onSeeOrders} className="text-link min-h-11">See all {orders.length}</button>}
       </div>
       <Orders limit={2} />
@@ -146,7 +146,7 @@ export default function UserProfile() {
       <div className="flex flex-wrap items-center gap-4">
         <Avatar src={user.profilePicture} size="size-16" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-4xl">{[user.firstName, user.lastName].filter(Boolean).join(' ')}</h1>
+          <h1 className="text-2xl sm:text-3xl">{[user.firstName, user.lastName].filter(Boolean).join(' ')}</h1>
           <p className="break-words text-muted">{user.email}</p>
           {user.createdAt && <p className="text-sm text-muted">Customer since {showDate(user.createdAt)}</p>}
         </div>
@@ -162,7 +162,7 @@ export default function UserProfile() {
       </nav>
       <div className="max-w-4xl">
         {section === 'overview' && <Overview user={user} onSeeOrders={() => open('orders')} />}
-        {section === 'orders' && <><h2 className="mb-5 text-3xl">Your orders</h2><Orders /></>}
+        {section === 'orders' && <><h2 className="mb-5 text-2xl">Your orders</h2><Orders /></>}
         {section === 'settings' && <Settings user={user} />}
       </div>
     </div>

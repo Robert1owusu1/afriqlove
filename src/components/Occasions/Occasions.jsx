@@ -1,36 +1,35 @@
-import festival from '../../assets/kente/occasion-festival.webp';
-import funeral from '../../assets/kente/occasion-funeral.webp';
-import graduation from '../../assets/kente/occasion-graduation.webp';
-import naming from '../../assets/kente/occasion-naming.webp';
-import wedding from '../../assets/kente/occasion-wedding.webp';
+import { FaArrowRight } from 'react-icons/fa';
+import gown from '../../assets/kente/kente1.jpg';
 import { BRAND, whatsappWith } from '../../brand';
 import { OutLink } from '../ui/ContactLinks';
 
 const OCCASIONS = [
-  { name: 'Weddings', image: wedding, ask: 'a wedding' },
-  { name: 'Graduation', image: graduation, ask: 'a graduation' },
-  { name: 'Naming', image: naming, ask: 'a naming ceremony' },
-  { name: 'Festivals', image: festival, ask: 'a festival' },
-  { name: 'Funerals', image: funeral, ask: 'a funeral' },
+  { name: 'Weddings', ask: 'a wedding' },
+  { name: 'Graduation', ask: 'a graduation' },
+  { name: 'Naming', ask: 'a naming ceremony' },
+  { name: 'Festivals', ask: 'a festival' },
+  { name: 'Funerals', ask: 'a funeral' },
 ];
 
-// Five cloths hanging from one rail. Each opens WhatsApp with the occasion already written.
+// Each occasion opens WhatsApp with the question already written.
 export default function Occasions() {
   return (
-    <section className="container py-10 sm:py-14">
-      <h2 className="text-4xl sm:text-5xl">Kente for every occasion</h2>
-      <p className="mt-2 text-muted">Choose an occasion to ask about it on WhatsApp.</p>
-      <div className="mt-8 border-t-[10px] border-[#6e4522] max-sm:-mr-4 max-sm:rounded-l-full sm:rounded-full" aria-hidden="true" />
-      <ul className="flex snap-x gap-4 overflow-x-auto pb-3 max-sm:-mr-4 max-sm:pr-4 sm:grid sm:grid-cols-5 sm:gap-5 sm:overflow-visible">
-        {OCCASIONS.map(({ name, image, ask }) => (
-          <li key={name} className="w-36 shrink-0 snap-start sm:w-auto">
-            <OutLink href={whatsappWith(`Hello ${BRAND.name}, I am looking for kente for ${ask}.`)} className="block rounded-b-md px-1 text-center">
-              <img src={image} alt="" width="360" height="460" loading="lazy" className="w-full" />
-              <span className="flex min-h-11 items-center justify-center font-display text-xl underline decoration-gold decoration-2 underline-offset-4 sm:text-2xl">{name}</span>
-            </OutLink>
-          </li>
-        ))}
-      </ul>
+    <section className="container grid items-center gap-8 py-12 sm:grid-cols-2 sm:gap-14 sm:py-20">
+      <div className="sm:order-2">
+        <h2 className="text-3xl sm:text-4xl">Kente for every occasion</h2>
+        <p className="mt-3 text-muted">Tell us what you are celebrating and we will help you choose.</p>
+        <ul className="mt-6 border-t">
+          {OCCASIONS.map(({ name, ask }) => (
+            <li key={name} className="border-b">
+              <OutLink href={whatsappWith(`Hello ${BRAND.name}, I am looking for kente for ${ask}.`)} className="group flex min-h-14 items-center justify-between text-lg font-semibold">
+                <span className="group-hover:underline underline-offset-4">{name}</span>
+                <span className="flex items-center gap-3 text-sm font-normal text-muted">Ask on WhatsApp<FaArrowRight aria-hidden="true" className="text-link transition-transform group-hover:translate-x-1" /></span>
+              </OutLink>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <img src={gown} alt="A smiling woman in a kente gown with red beadwork" width="735" height="1209" loading="lazy" className="mx-auto aspect-[4/5] w-full max-w-md rounded-3xl object-cover object-top" />
     </section>
   );
 }

@@ -49,7 +49,7 @@ const Product = ({ product }) => {
       </button>
 
       <div>
-        <h1 className="text-4xl lg:text-5xl">{product.title}</h1>
+        <h1 className="text-3xl sm:text-4xl">{product.title}</h1>
         <Price product={product} className="mt-3 text-2xl" />
         <div className="mt-7 space-y-6">
           <Choice label="Size or yards" options={product.sizes} value={choice.size} onChange={choose('size')} error={asked && product.sizes.length > 0 && !choice.size ? 'Choose a size first' : ''} />

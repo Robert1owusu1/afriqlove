@@ -72,6 +72,24 @@ test('a confirmed payment marks the order as paid once', async () => {
   assert.equal((await alice.api.post('/api/payments/initialize', { orderId: order.id })).status, 409);
 });
 
+test('a paid order is emailed once to the customer and once to the shop', async () => {
+  await app.pool.query("INSERT INTO settings (settingKey, settingValue, settingType) VALUES ('admin_email', 'owner@shop.test', 'string') ON DUPLICATE KEY UPDATE settingValue = 'owner@shop.test'");
+  const order = await placeOrder();
+  const reference = await pay(order);
+  const about = () => app.emails.filter(({ subject }) => subject.includes(order.orderNumber));
+  await alice.api.post('/api/payments/verify', { reference });
+  assert.equal(about().length, 0);
+  paystackSays(reference);
+  await Promise.all([1, 2, 3].map(() => alice.api.post('/api/payments/verify', { reference })));
+  for (let tries = 0; about().length < 2 && tries < 100; tries += 1) await new Promise((resolve) => setTimeout(resolve, 20));
+  await new Promise((resolve) => setTimeout(resolve, 100)); // time for a wrong extra email to show up
+  assert.deepEqual(about().map(({ to }) => to).sort(), [address.email, 'owner@shop.test']);
+  for (const { html, text } of about()) {
+    assert.match(text, /2 × Kente Tee, S: GH₵ 51\.00[\s\S]*Delivery: Free[\s\S]*Tax: GH₵ 5\.10[\s\S]*Total paid: GH₵ 56\.10/);
+    assert.match(html, /O&#39;Brien/);
+  }
+});
+
 test('wrong amount, currency or reference never pays an order', async () => {
   for (const wrong of [{ amount: TOTAL - 1 }, { amount: 1 }, { amount: String(TOTAL) }, { currency: 'NGN' }, { reference: 'other' }]) {
     const order = await placeOrder();

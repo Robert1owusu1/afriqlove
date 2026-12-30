@@ -10,7 +10,7 @@ import { EmptyState } from '../ui/States';
 // A quick look at the cart from any page.
 export default function CartDrawer({ onClose }) {
   const { cartItems, updateQuantity, removeItem } = useCart();
-  const { quote } = useQuote();
+  const { quote, incomplete } = useQuote();
   const navigate = useNavigate();
   const go = (to) => { onClose(); navigate(to); };
 
@@ -41,7 +41,8 @@ export default function CartDrawer({ onClose }) {
           </ul>
           <div className="sticky -bottom-4 -mx-4 -mb-4 border-t bg-page p-4">
             {quote && <p className="mb-3 flex justify-between text-lg font-bold"><span>Total with delivery and tax</span><span className="whitespace-nowrap">{cedis(quote.total)}</span></p>}
-            <button type="button" onClick={() => go('/cartpage')} className="btn btn-primary w-full">Go to cart</button>
+            {quote && !incomplete && <button type="button" onClick={() => go('/checkout')} className="btn btn-primary w-full text-lg">Checkout</button>}
+            <button key={quote ? 'second' : 'only'} type="button" onClick={() => go('/cartpage')} className={`btn w-full ${quote && !incomplete ? 'btn-outline mt-3' : 'btn-primary'}`}>{incomplete ? 'Choose sizes and colours' : 'Go to cart'}</button>
           </div>
         </div>
       )}

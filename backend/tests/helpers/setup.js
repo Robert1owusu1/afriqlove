@@ -26,7 +26,8 @@ export const createDatabase = async (name) => {
     DB_PASSWORD: server.password, DB_NAME: database, DB_SSL: 'false', RUN_MIGRATIONS: 'false',
     JWT_SECRET: crypto.randomBytes(48).toString('hex'), FRONTEND_URL: ORIGIN, PAYSTACK_SECRET_KEY: PAYSTACK_KEY,
     GOOGLE_CLIENT_ID: 'test-client', GOOGLE_CLIENT_SECRET: 'test-value', FACEBOOK_APP_ID: '', FACEBOOK_APP_SECRET: '',
-    EMAIL_USER: '', EMAIL_PASSWORD: '', OAUTH_CALLBACK_URL: '', TRUST_PROXY_HOPS: '1', OTP_EXPIRY_MINUTES: '10', MAX_OTP_ATTEMPTS: '5',
+    EMAIL_USER: '', EMAIL_PASSWORD: '', OAUTH_CALLBACK_URL: '',
+    R2_ENDPOINT: '', R2_BUCKET: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '', TRUST_PROXY_HOPS: '1', OTP_EXPIRY_MINUTES: '10', MAX_OTP_ATTEMPTS: '5',
   });
   return { database, connection };
 };

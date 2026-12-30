@@ -61,6 +61,10 @@ const schema = z
     GOOGLE_CLIENT_SECRET: optional,
     FACEBOOK_APP_ID: optional,
     FACEBOOK_APP_SECRET: optional,
+    R2_ENDPOINT: optional,
+    R2_BUCKET: optional,
+    R2_ACCESS_KEY_ID: optional,
+    R2_SECRET_ACCESS_KEY: optional,
     OTP_EXPIRY_MINUTES: z.coerce.number().int().min(1).max(30).default(10),
     MAX_OTP_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
   })
@@ -87,6 +91,14 @@ const schema = z
     ]) {
       if (Boolean(env[id]) !== Boolean(env[key])) fail(key, `must be set together with ${id}`);
     }
+    const r2 = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'];
+    if (r2.some((name) => env[name])) {
+      r2.filter((name) => !env[name]).forEach((name) => fail(name, 'must be set together with the other R2_ settings'));
+    }
+    if (env.R2_ENDPOINT && !/^https:\/\/[a-z0-9]+(\.(eu|fedramp))?\.r2\.cloudflarestorage\.com$/.test(env.R2_ENDPOINT)) {
+      fail('R2_ENDPOINT', 'must be the S3 API address without the bucket name, such as https://ACCOUNT_ID.r2.cloudflarestorage.com');
+    }
+    if (env.R2_BUCKET && !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(env.R2_BUCKET)) fail('R2_BUCKET', 'is not a bucket name');
     // Customers must see an address that belongs to the shop, so there is no made-up default.
     if (env.EMAIL_USER && !env.EMAIL_FROM) fail('EMAIL_FROM', 'is required when EMAIL_USER is set');
     if (env.EMAIL_FROM && !/^(?:[^<>\r\n]*<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)$/.test(env.EMAIL_FROM)) {

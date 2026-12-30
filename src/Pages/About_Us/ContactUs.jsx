@@ -31,7 +31,7 @@ export default function ContactUs() {
 
   return (
     <div className="container py-10 sm:py-14">
-      <h1 className="text-5xl">Contact Us</h1>
+      <h1 className="text-3xl sm:text-4xl">Contact Us</h1>
       <p className="mt-2 text-muted">Call, send a message or write to us below.</p>
       <div className="mt-8 grid gap-10 lg:grid-cols-2">
         <div>
@@ -39,7 +39,7 @@ export default function ContactUs() {
             {Object.values(CONTACTS).map(({ name, detail, href, icon: Icon }) => (
               <li key={name}>
                 <OutLink href={href} className="panel flex min-h-20 items-center gap-4 px-4 hover:bg-sunk">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-leaf text-cream"><Icon size={19} aria-hidden="true" /></span>
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-strong text-cream"><Icon size={19} aria-hidden="true" /></span>
                   <span className="min-w-0"><span className="block font-semibold">{name}</span><span className="block break-words text-sm text-muted">{detail}</span></span>
                 </OutLink>
               </li>
@@ -48,7 +48,7 @@ export default function ContactUs() {
           <p className="mt-6 flex items-center gap-3"><FaMapMarkerAlt aria-hidden="true" />{BRAND.location}</p>
         </div>
         <form onSubmit={submit} noValidate className="panel space-y-5 p-5 sm:p-7">
-          <h2 className="text-3xl">Write a message</h2>
+          <h2 className="text-2xl">Write a message</h2>
           <p className="text-muted">The button opens WhatsApp with your message ready. Press send there.</p>
           <Field label="Your name" name="name" autoComplete="name" maxLength={100} value={form.name} onChange={change} error={errors.name} />
           <Field label="Message" name="message" as="textarea" maxLength={1000} value={form.message} onChange={change} error={errors.message} />
