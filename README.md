@@ -25,11 +25,12 @@ Render erases its disk on every restart, so the live API keeps photos in R2. Unt
    | `R2_ACCESS_KEY_ID` | From the token |
    | `R2_SECRET_ACCESS_KEY` | From the token. Cloudflare shows it once. |
 
-4. After Render restarts, edit each product in the admin pages and add its photo again. Photos lost earlier cannot be brought back.
+   Add all four at once: the server does not start with only some of them.
+4. After Render restarts, open **Dashboard** or **Settings** in the shop admin and press **Test photo storage**. Then edit each product in the admin pages and add its photo again. Photos lost earlier cannot be brought back.
 
 ## Running the shop
 
-Everything here is in the shop admin.
+Everything here is in the shop admin. **Get your shop ready** on the dashboard shows what is still missing, and tests the photo storage and the emails.
 
 - **Products**: up to 9 photos each, and how many you have. The number goes down when an order is paid. While someone pays, their
   cloth is held for 15 minutes. Leave the number empty for cloth you can always make again.

@@ -1,4 +1,4 @@
-// Shop admin only: discount codes, reviews, visitor numbers and problems.
+// Shop admin only: setup checks, discount codes, reviews, visitor numbers and problems.
 import express from 'express';
 import Discount from '../models/discountModel.js';
 import Review from '../models/reviewModel.js';
@@ -6,6 +6,7 @@ import { admin, protect } from '../middleware/authMiddleware.js';
 import { validate } from '../middleware/validate.js';
 import { recordAudit } from '../services/audit.js';
 import { clearProblems, listProblems } from '../services/problems.js';
+import { setupReport, testEmail, testPhotos } from '../services/setup.js';
 import { visitReport } from '../services/visits.js';
 import { HttpError } from '../utils/httpError.js';
 import * as schema from '../validation/schemas.js';
@@ -13,6 +14,16 @@ import * as schema from '../validation/schemas.js';
 const router = express.Router();
 const params = schema.idParams;
 router.use(protect, admin);
+
+router.get('/setup', async (req, res) => res.json(await setupReport()));
+router.post('/setup/photos', async (req, res) => {
+  await testPhotos();
+  res.json({ message: 'It works. A test photo was saved, opened and removed.' });
+});
+router.post('/setup/email', async (req, res) => {
+  const to = await testEmail();
+  res.json({ message: `A test email is on its way to ${to}. Look in spam too.` });
+});
 
 router.get('/discounts', async (req, res) => res.json(await Discount.findAll()));
 router.post('/discounts', validate({ body: schema.discountBody }), async (req, res) => {

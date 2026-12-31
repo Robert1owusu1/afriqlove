@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { BRAND } from '../../brand';
+import SetupList from '../../components/admin/SetupList';
 import { AdminTitle } from '../../components/admin/AdminList';
 import Field from '../../components/ui/Field';
 import { ErrorState, Loading } from '../../components/ui/States';
@@ -75,6 +76,7 @@ export default function SettingsPage() {
     <>
       <AdminTitle title="Settings" />
       {data ? <Form settings={data} /> : isLoading ? <Loading /> : <ErrorState title="The settings did not load" message={errorMessage(error)} onRetry={refetch} />}
+      <div className="mt-10 max-w-3xl"><SetupList /></div>
     </>
   );
 }

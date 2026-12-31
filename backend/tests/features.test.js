@@ -1,5 +1,6 @@
 // Stock, orders without an account, delivery by region, discounts, reviews, updates, visits, problems and link previews.
 import assert from 'node:assert/strict';
+import { readdir } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import { address, startApp } from './helpers/setup.js';
 
@@ -262,4 +263,17 @@ test('more photos can be saved with a product', async () => {
   assert.equal((await admin.put(`/api/products/${id}`, { images: ['javascript:alert(1)'] })).status, 400);
   assert.equal((await admin.put(`/api/products/${id}`, { stock: -1 })).status, 400);
   assert.equal((await admin.put(`/api/products/${id}`, { stock: null })).json.stock, null);
+});
+
+test('the setup list tells the admin what is missing, tests it for real and shows no secrets', async () => {
+  assert.equal((await alice.get('/api/admin/setup')).status, 403);
+  assert.equal((await app.client().post('/api/admin/setup/email', {})).status, 401);
+  const report = await admin.get('/api/admin/setup');
+  assert.deepEqual([report.json.payments, report.json.email, report.json.paidOrder, report.json.products > 0], ['test', false, true, true]);
+  assert.ok(!report.text.includes('sk_test_'));
+  const photo = await admin.post('/api/admin/setup/photos', {});
+  assert.equal(photo.status, 200, photo.text);
+  const left = await readdir(new URL('../uploads/products', import.meta.url));
+  assert.ok(!left.some((name) => name.startsWith('setup-test-')));
+  assert.equal((await admin.post('/api/admin/setup/email', {})).status, 503);
 });

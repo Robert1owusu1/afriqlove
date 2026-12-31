@@ -90,6 +90,10 @@ export const sendPasswordResetConfirmation = async (email, firstName) => {
   `Hello ${firstName},\n\nThe password for ${email} was just changed. If this was not you, contact us straight away.`);
 };
 
+export const sendTestEmail = (email) => send(email, `Emails from ${BRAND.name} work`, page('Emails work', `
+    <p>You asked for this test in the shop admin. Your customers will now get their receipts and order updates.</p>`),
+  'You asked for this test in the shop admin. Your customers will now get their receipts and order updates.');
+
 const money = (amount) => `GH₵ ${Number(amount).toFixed(2)}`;
 const itemName = (item) => [`${item.qty} × ${item.name}`, item.selectedSize, item.selectedColor].filter(Boolean).join(', ');
 const orderRows = (order) => [

@@ -4,6 +4,9 @@ const ADMIN_URL = '/api/admin';
 
 export const adminApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
+    getSetup: builder.query({ query: () => `${ADMIN_URL}/setup`, providesTags: ['Settings', 'Product'] }),
+    // what: photos or email
+    testSetup: builder.mutation({ query: (what) => ({ url: `${ADMIN_URL}/setup/${what}`, method: 'POST' }) }),
     getDiscounts: builder.query({ query: () => `${ADMIN_URL}/discounts`, providesTags: ['Discount'] }),
     createDiscount: builder.mutation({ query: (body) => ({ url: `${ADMIN_URL}/discounts`, method: 'POST', body }), invalidatesTags: ['Discount'] }),
     switchDiscount: builder.mutation({ query: ({ id, active }) => ({ url: `${ADMIN_URL}/discounts/${id}`, method: 'PUT', body: { active } }), invalidatesTags: ['Discount'] }),
@@ -16,6 +19,7 @@ export const adminApiSlice = apiSlice.injectEndpoints({
 });
 
 export const {
+  useGetSetupQuery, useTestSetupMutation,
   useGetDiscountsQuery, useCreateDiscountMutation, useSwitchDiscountMutation, useGetReviewsQuery, useUpdateReviewMutation,
   useGetVisitsQuery, useGetProblemsQuery, useClearProblemsMutation,
 } = adminApiSlice;
