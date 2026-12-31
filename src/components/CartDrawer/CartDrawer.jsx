@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { mostOf } from '../../cart';
 import { useCart } from '../../Context/CartContext';
 import useQuote from '../../hooks/useQuote';
 import { cedis } from '../../money';
@@ -10,7 +11,7 @@ import { EmptyState } from '../ui/States';
 // A quick look at the cart from any page.
 export default function CartDrawer({ onClose }) {
   const { cartItems, updateQuantity, removeItem } = useCart();
-  const { quote, incomplete } = useQuote();
+  const { quote, error, incomplete } = useQuote();
   const navigate = useNavigate();
   const go = (to) => { onClose(); navigate(to); };
 
@@ -31,7 +32,7 @@ export default function CartDrawer({ onClose }) {
                     {options && <p className="text-sm text-muted">{options}</p>}
                     <p className="text-sm">{cedis(item.price)}</p>
                     <div className="mt-1 flex items-center gap-3">
-                      <Quantity value={item.quantity} onChange={(value) => updateQuantity(index, value)} name={item.title} />
+                      <Quantity value={item.quantity} onChange={(value) => updateQuantity(index, value)} name={item.title} max={mostOf(item.stock)} />
                       <button type="button" onClick={() => removeItem(index)} className="text-link min-h-11" aria-label={`Remove ${item.title}`}>Remove</button>
                     </div>
                   </div>
@@ -40,7 +41,8 @@ export default function CartDrawer({ onClose }) {
             })}
           </ul>
           <div className="sticky -bottom-4 -mx-4 -mb-4 border-t bg-page p-4">
-            {quote && <p className="mb-3 flex justify-between text-lg font-bold"><span>Total with delivery and tax</span><span className="whitespace-nowrap">{cedis(quote.total)}</span></p>}
+            {error?.status === 409 && <p role="alert" className="mb-3 rounded-md bg-danger-soft p-3 text-sm font-semibold">{error.data?.message}</p>}
+            {quote && <p className="mb-3 flex justify-between text-lg font-bold"><span>{quote.shipping === null ? 'Total before delivery' : 'Total with delivery and tax'}</span><span className="whitespace-nowrap">{cedis(quote.total)}</span></p>}
             {quote && !incomplete && <button type="button" onClick={() => go('/checkout')} className="btn btn-primary w-full text-lg">Checkout</button>}
             <button key={quote ? 'second' : 'only'} type="button" onClick={() => go('/cartpage')} className={`btn w-full ${quote && !incomplete ? 'btn-outline mt-3' : 'btn-primary'}`}>{incomplete ? 'Choose sizes and colours' : 'Go to cart'}</button>
           </div>

@@ -5,6 +5,7 @@ import { HttpError } from '../utils/httpError.js';
 import { recordAudit } from './audit.js';
 import { sendOrderEmails } from './orderEmails.js';
 import { paystack } from './paystack.js';
+import { holdStock, syncStock } from './stock.js';
 
 const CHANNELS = { card: ['card'], momo: ['mobile_money'] };
 
@@ -31,6 +32,7 @@ export const startPayment = async ({ order, email, paymentMethod = order.payment
   if (!order.totalPesewas) throw new HttpError(409, 'This order cannot be paid online. Please place it again.');
 
   await checkEarlierPayments(order.id);
+  await holdStock(order);
   if (paymentMethod !== order.paymentMethod) {
     await pool.execute("UPDATE orders SET paymentMethod = ? WHERE id = ? AND paymentStatus <> 'paid'", [paymentMethod, order.id]);
   }
@@ -87,6 +89,7 @@ export const settlePayment = async (reference) => {
     await db.execute(
       `UPDATE orders SET paymentStatus = 'paid', paidAt = NOW(),
          orderStatus = IF(orderStatus = 'pending', 'processing', orderStatus) WHERE id = ?`, [order.id]);
+    await syncStock(db, order.id);
     justPaid = true;
     return finish('success', order.orderStatus === 'cancelled' ? 'payment.success_on_cancelled_order' : 'payment.success');
   });

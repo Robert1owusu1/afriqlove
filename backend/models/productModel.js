@@ -8,8 +8,9 @@ const WRITABLE = {
   title: asIs, img: asIs, rating: asIs, price: asIs, originalPrice: asIs, color: asIs, category: asIs,
   sizes: asJson, printType: asIs, material: asIs, reviews: asIs, isCustomizable: asFlag, colors: asJson,
   tag: asIs, fabricType: asIs, productionTime: asIs, featured: asFlag, basePrice: asIs,
+  images: asJson, stock: asIs,
 };
-const COLUMNS = `id, ${Object.keys(WRITABLE).join(', ')}`;
+const COLUMNS = `id, reviewCount, reviewAverage, ${Object.keys(WRITABLE).join(', ')}`;
 
 const parseList = (value) => {
   if (Array.isArray(value)) return value;
@@ -26,6 +27,7 @@ const toProduct = (row) => ({
   ...row,
   sizes: parseList(row.sizes),
   colors: parseList(row.colors),
+  images: parseList(row.images),
   isCustomizable: Boolean(row.isCustomizable),
   featured: Boolean(row.featured),
 });

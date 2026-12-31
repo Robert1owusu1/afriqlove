@@ -1,6 +1,6 @@
 // Keeps what was typed at checkout, and the order waiting for payment, until the tab closes.
 // So a reload or signing in again does not erase it or place the order twice.
-// Saved with the customer's id: someone else on the same phone never sees it.
+// Saved with the customer's id, or 'guest': someone else on the same phone never sees it.
 const read = (key, userId) => {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key));

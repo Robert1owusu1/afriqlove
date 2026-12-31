@@ -1,14 +1,17 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { needsChoice } from '../../cart';
+import { isSoldOut, mostOf, needsChoice } from '../../cart';
+import DiscountField from '../../components/DiscountField';
 import OrderTotals from '../../components/OrderTotals';
 import Choice from '../../components/ui/Choice';
+import Field from '../../components/ui/Field';
 import ProductImage from '../../components/ui/ProductImage';
 import Quantity from '../../components/ui/Quantity';
 import { EmptyState, ErrorState, Loading } from '../../components/ui/States';
 import { useCart } from '../../Context/CartContext';
 import { errorMessage } from '../../errorMessage';
+import { REGIONS } from '../../ghana';
 import usePageTitle from '../../hooks/usePageTitle';
 import useQuote from '../../hooks/useQuote';
 import { cedis } from '../../money';
@@ -32,11 +35,13 @@ const Line = ({ item, index, serverLine }) => {
           <Link to={`/product/${item.id}`} className="font-semibold hover:underline">{item.title}</Link>
           <p className="mt-0.5 text-muted">{cedis(serverLine?.price ?? item.price)} each</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Quantity value={item.quantity} onChange={(value) => updateQuantity(index, value)} name={item.title} />
+            <Quantity value={item.quantity} onChange={(value) => updateQuantity(index, value)} name={item.title} max={mostOf(item.stock)} />
             <button type="button" onClick={remove} className="text-link min-h-11 px-1" aria-label={`Remove ${item.title}`}>Remove</button>
           </div>
         </div>
       </div>
+      {error?.status !== 404 && isSoldOut(item) && <p role="alert" className="mt-4 rounded-md bg-danger-soft p-3 font-semibold">This cloth is sold out. Remove it to continue.</p>}
+      {item.stock > 0 && item.quantity >= item.stock && <p className="mt-3 text-sm font-semibold">{item.stock === 1 ? 'This is the only one we have.' : `We have ${item.stock} of this cloth.`}</p>}
       {error?.status === 404 && <p role="alert" className="mt-4 rounded-md bg-danger-soft p-3 font-semibold">This cloth is no longer in the shop. Remove it to continue.</p>}
       {(item.sizes.length > 1 || item.colors.length > 1 || needsChoice(item)) && (
         <div className="mt-4 space-y-4">
@@ -50,7 +55,7 @@ const Line = ({ item, index, serverLine }) => {
 
 export default function CartPage() {
   usePageTitle('Your cart');
-  const { cartItems, cartCount } = useCart();
+  const { cartItems, cartCount, region, setRegion } = useCart();
   const { quote, error, refetch, incomplete } = useQuote();
 
   if (cartItems.length === 0) {
@@ -72,8 +77,19 @@ export default function CartPage() {
         <section aria-label="Order summary" className="panel self-start p-5 lg:sticky lg:top-40">
           <h2 className="mb-4 text-xl">Order summary</h2>
           {incomplete ? <p>Choose a size and colour for every cloth to see your total.</p>
-            : error ? <ErrorState title="We could not work out your total" message={errorMessage(error)} onRetry={refetch} />
-              : quote ? <OrderTotals quote={quote} /> : <Loading label="Working out your total" />}
+            : error ? <ErrorState title={error.status === 409 ? 'Please change your cart' : 'We could not work out your total'} message={errorMessage(error)} onRetry={error.status === 409 ? undefined : refetch} />
+              : quote ? (
+                <div className="space-y-4">
+                  {(quote.shipping === null || region) && (
+                    <Field as="select" label="Deliver to" value={region} onChange={(event) => setRegion(event.target.value)}>
+                      <option value="">Choose your region</option>
+                      {REGIONS.map((name) => <option key={name}>{name}</option>)}
+                    </Field>
+                  )}
+                  <OrderTotals quote={quote} />
+                </div>
+              ) : <Loading label="Working out your total" />}
+          {!incomplete && !error && <div className="mt-3"><DiscountField quote={quote} /></div>}
           {quote && !incomplete && <Link to="/checkout" className="btn btn-primary mt-5 w-full text-lg">Checkout</Link>}
           <Link to="/products" className="btn btn-outline mt-3 w-full">Keep shopping</Link>
         </section>

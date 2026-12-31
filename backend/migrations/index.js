@@ -5,11 +5,13 @@ import { dbConfig } from '../config/db.js';
 import * as baseline from './001_baseline.js';
 import * as unifyUsers from './002_unify_users.js';
 import * as payments from './003_orders_payments.js';
+import * as shopFeatures from './004_shop_features.js';
 
 const migrations = [
   { version: 1, name: 'baseline', up: baseline.up },
   { version: 2, name: 'unify_users', up: unifyUsers.up },
   { version: 3, name: 'orders_payments', up: payments.up },
+  { version: 4, name: 'shop_features', up: shopFeatures.up },
 ];
 
 // MySQL locks cover the whole server, so the name includes the database.

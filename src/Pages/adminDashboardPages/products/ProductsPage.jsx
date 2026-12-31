@@ -38,6 +38,9 @@ export default function ProductsPage() {
     ) },
     { name: 'Category', cell: (product) => product.category },
     { name: 'Price', cell: (product) => <span className="whitespace-nowrap">{cedis(product.price)}</span> },
+    { name: 'In stock', cell: (product) => (product.stock === null ? <span className="text-muted">Not counted</span>
+      : product.stock === 0 ? <span className="rounded-sm bg-danger-soft px-2 py-0.5 text-sm font-semibold">Sold out</span>
+        : <span className={`tabular-nums ${product.stock <= 3 ? 'rounded-sm bg-gold/25 px-2 py-0.5 text-sm font-semibold' : ''}`}>{product.stock}{product.stock <= 3 && ' left'}</span>) },
     { name: 'Best kente', cell: (product) => (product.featured ? 'Yes' : 'No') },
     { name: 'Change', cell: (product) => (
       <div className="flex gap-4">

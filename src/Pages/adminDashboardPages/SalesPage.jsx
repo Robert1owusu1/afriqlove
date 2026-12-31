@@ -42,7 +42,7 @@ export default function SalesPage() {
   const stats = salesStats(orders);
   return (
     <>
-      <AdminTitle title="Analytics" />
+      <AdminTitle title="Sales" />
       <Numbers items={[['Paid sales', cedis(stats.total)], ['Paid orders', stats.paidCount], ['Average paid order', cedis(stats.average)], ['Waiting for payment', stats.unpaid]]} />
       <div className="mt-10 grid gap-10 lg:grid-cols-[2fr_1fr]">
         <MonthlySales months={stats.byMonth} />

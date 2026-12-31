@@ -2,6 +2,7 @@
 import nodemailer from 'nodemailer';
 import { BRAND } from '../config/brand.js';
 import { env, primaryFrontendUrl } from '../config/env.js';
+import { orderToken } from './orderToken.js';
 
 let transporter = null;
 
@@ -20,7 +21,7 @@ const createTransporter = () => {
 };
 
 // Names are typed by customers, so they are escaped before going into HTML.
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) =>
+export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 const CONTACT_TEXT = `Call ${BRAND.phone} or message us on WhatsApp: ${BRAND.whatsappLink}`;
@@ -93,6 +94,7 @@ const money = (amount) => `GH₵ ${Number(amount).toFixed(2)}`;
 const itemName = (item) => [`${item.qty} × ${item.name}`, item.selectedSize, item.selectedColor].filter(Boolean).join(', ');
 const orderRows = (order) => [
   ...order.items.map((item) => [itemName(item), money((item.unitPesewas * item.qty) / 100)]),
+  ...(Number(order.discount) > 0 ? [[`Discount ${order.discountCode ?? ''}`.trim(), `-${money(order.discount)}`]] : []),
   ['Delivery', Number(order.shippingCost) === 0 ? 'Free' : money(order.shippingCost)],
   ...(Number(order.tax) > 0 ? [['Tax', money(order.tax)]] : []),
   ['Total paid', money(order.totalAmount)],
@@ -102,6 +104,10 @@ const orderTable = (order) => `<table role="presentation" style="width:100%;bord
 const orderText = (order) => orderRows(order).map(([name, amount]) => `${name}: ${amount}`).join('\n');
 const deliverTo = ({ firstName, lastName, phone, address, city, region }) => [`${firstName} ${lastName}`, phone, address, city, region].filter(Boolean).join(', ');
 
+// The part after # stays in the customer's browser and is never sent to a server or saved in its logs.
+const orderLink = (order) => (order.guest
+  ? `${primaryFrontendUrl}/order/${order.id}#${orderToken(order.id)}` : `${primaryFrontendUrl}/profile?section=orders`);
+
 export const sendOrderReceipt = async (email, order) => {
   const { shippingAddress: to } = order;
   await send(email, `We have your order ${order.orderNumber}`, page('Thank you. We have your order', `
@@ -109,16 +115,48 @@ export const sendOrderReceipt = async (email, order) => {
     <p>Your payment was received. Your order number is <strong>${escapeHtml(order.orderNumber)}</strong>.</p>
     ${orderTable(order)}
     <p><strong>Deliver to:</strong> ${escapeHtml(deliverTo(to))}</p>
-    ${button(`${primaryFrontendUrl}/profile?section=orders`, 'See my orders')}`),
-  `Hello ${to.firstName},\n\nYour payment was received. Your order number is ${order.orderNumber}.\n\n${orderText(order)}\n\nDeliver to: ${deliverTo(to)}\n\nSee your orders: ${primaryFrontendUrl}/profile?section=orders`);
+    ${button(orderLink(order), 'Follow my order')}`),
+  `Hello ${to.firstName},\n\nYour payment was received. Your order number is ${order.orderNumber}.\n\n${orderText(order)}\n\nDeliver to: ${deliverTo(to)}\n\nFollow your order: ${orderLink(order)}`);
+};
+
+const UPDATES = {
+  pending: ['We have your order', 'We have your order and will prepare it soon.'],
+  processing: ['Your order is being prepared', 'We are preparing your cloth.'],
+  shipped: ['Your order is on the way', 'Your cloth has left us and is on its way to you.'],
+  delivered: ['Your order was delivered', 'Your cloth was delivered. We hope you love it. You can tell others about it with a short review.'],
+  cancelled: ['Your order was cancelled', 'Your order was cancelled. If you did not expect this, or you already paid, please contact us.'],
+};
+
+export const sendOrderUpdate = async (email, order, note) => {
+  const { shippingAddress: to } = order;
+  const [title, body] = UPDATES[order.orderStatus];
+  await send(email, `${title}: ${order.orderNumber}`, page(title, `
+    <p>Hello ${escapeHtml(to.firstName)},</p>
+    <p>${body}</p>
+    ${note ? `<p style="border-left:4px solid #ED8900;padding-left:14px"><strong>Message from the shop:</strong><br>${escapeHtml(note)}</p>` : ''}
+    <p>Order number <strong>${escapeHtml(order.orderNumber)}</strong></p>
+    ${button(orderLink(order), order.orderStatus === 'delivered' ? 'Write a review' : 'Follow my order')}`),
+  `Hello ${to.firstName},\n\n${body}${note ? `\n\nMessage from the shop: ${note}` : ''}\n\nOrder number ${order.orderNumber}\n\nSee your order: ${orderLink(order)}`);
+};
+
+// Tells the owner that something on the website or the server is broken.
+export const sendProblemAlert = async (email, { source, message, place }) => {
+  const where = source === 'website' ? 'on the website' : 'on the server';
+  await send(email, `Problem ${where} of ${BRAND.name}`, page(`Something went wrong ${where}`, `
+    <p style="font-weight:bold">${escapeHtml(message)}</p>
+    ${place ? `<p>Where: ${escapeHtml(place)}</p>` : ''}
+    <p>You get at most one email a day about the same problem. The full list is in the shop admin, under Problems.</p>
+    ${button(`${primaryFrontendUrl}/admin?section=problems`, 'See problems')}`),
+  `${message}\n${place ? `Where: ${place}\n` : ''}\nSee the full list: ${primaryFrontendUrl}/admin?section=problems`);
 };
 
 // Tells the shop there is something to prepare.
 export const sendOrderAlert = async (email, order) => {
   const { shippingAddress: to } = order;
-  const warning = order.orderStatus === 'cancelled' ? 'This order was cancelled before the payment arrived. Contact the customer or refund it in Paystack.' : '';
+  const warning = order.orderStatus === 'cancelled' ? 'This order was cancelled before the payment arrived. Contact the customer or refund it in Paystack.'
+    : order.missing.length ? `Not enough in stock: ${order.missing.map((line) => `${line.title} (${line.wanted - line.taken} missing)`).join(', ')}. It sold out while this customer was paying. Contact the customer or refund it in Paystack.` : '';
   await send(email, `New paid order ${order.orderNumber}`, page('New paid order', `
-    ${warning && `<p style="color:#A3231F;font-weight:bold">${warning}</p>`}
+    ${warning && `<p style="color:#A3231F;font-weight:bold">${escapeHtml(warning)}</p>`}
     <p>Order number <strong>${escapeHtml(order.orderNumber)}</strong></p>
     ${orderTable(order)}
     <p><strong>Deliver to:</strong> ${escapeHtml(deliverTo(to))}</p>

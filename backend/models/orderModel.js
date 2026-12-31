@@ -10,12 +10,19 @@ const parse = (value, fallback) => {
   }
 };
 
-const toOrder = (row) => ({
-  ...row,
-  items: parse(row.items, []),
-  shippingAddress: parse(row.shippingAddress, {}),
-  billingAddress: parse(row.billingAddress, {}),
-});
+const toOrder = ({ stockTaken, ...row }) => {
+  const shippingAddress = parse(row.shippingAddress, {});
+  return {
+    ...row,
+    items: parse(row.items, []),
+    shippingAddress,
+    billingAddress: parse(row.billingAddress, {}),
+    guest: row.userId === null,
+    email: row.email ?? shippingAddress.email ?? null,
+    // Cloth that was paid for but had just sold out. For the shop only.
+    missing: parse(stockTaken, []).filter((line) => line.taken < line.wanted),
+  };
+};
 
 const SELECT = `SELECT o.*, u.firstName, u.lastName, u.email FROM orders o LEFT JOIN users u ON o.userId = u.id`;
 // Fixed text for each allowed sort, so a request value never becomes part of the query.
@@ -29,11 +36,12 @@ const Order = {
   async create({ userId, orderNumber, quote, shippingAddress, billingAddress, paymentMethod }) {
     const [result] = await pool.execute(
       `INSERT INTO orders (userId, orderNumber, items, totalAmount, totalPesewas, currency, shippingAddress,
-         billingAddress, paymentMethod, paymentStatus, orderStatus, shippingCost, tax, discount)
-       VALUES (?, ?, ?, ?, ?, 'GHS', ?, ?, ?, 'pending', 'pending', ?, ?, 0)`,
+         billingAddress, paymentMethod, paymentStatus, orderStatus, shippingCost, tax, discount, discountCode)
+       VALUES (?, ?, ?, ?, ?, 'GHS', ?, ?, ?, 'pending', 'pending', ?, ?, ?, ?)`,
       [userId, orderNumber, JSON.stringify(quote.items), pesewasToCedis(quote.totalPesewas), quote.totalPesewas,
         JSON.stringify(shippingAddress), JSON.stringify(billingAddress), paymentMethod,
-        pesewasToCedis(quote.shippingPesewas), pesewasToCedis(quote.taxPesewas)]);
+        pesewasToCedis(quote.shippingPesewas), pesewasToCedis(quote.taxPesewas),
+        pesewasToCedis(quote.discountPesewas), quote.discountCode]);
     return Order.findById(result.insertId);
   },
 
@@ -43,8 +51,8 @@ const Order = {
     if (status) { where.push('o.orderStatus = ?'); params.push(status); }
     if (paymentStatus) { where.push('o.paymentStatus = ?'); params.push(paymentStatus); }
     if (search) {
-      where.push('(o.orderNumber LIKE ? OR u.firstName LIKE ? OR u.lastName LIKE ? OR u.email LIKE ?)');
-      params.push(...Array(4).fill(`%${search}%`));
+      where.push('(o.orderNumber LIKE ? OR u.firstName LIKE ? OR u.lastName LIKE ? OR u.email LIKE ? OR o.shippingAddress LIKE ?)');
+      params.push(...Array(5).fill(`%${search}%`));
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const [[{ total }]] = await pool.query(
@@ -57,6 +65,11 @@ const Order = {
 
   async findById(id) {
     const [rows] = await pool.execute(`${SELECT} WHERE o.id = ?`, [id]);
+    return rows[0] ? toOrder(rows[0]) : null;
+  },
+
+  async findByNumber(orderNumber) {
+    const [rows] = await pool.execute(`${SELECT} WHERE o.orderNumber = ?`, [orderNumber]);
     return rows[0] ? toOrder(rows[0]) : null;
   },
 

@@ -5,7 +5,10 @@ import { Provider } from 'react-redux'
 import './index.css'
 import App from './App.jsx'
 import { CartProvider } from './Context/CartContext'
+import { watchForProblems } from './problems'
 import store from './store'
+
+watchForProblems()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -1,4 +1,5 @@
 import Product from '../models/productModel.js';
+import Review from '../models/reviewModel.js';
 import { recordAudit } from '../services/audit.js';
 import { HttpError } from '../utils/httpError.js';
 
@@ -20,6 +21,8 @@ export const getProducts = async (req, res) => {
 };
 
 export const getProductById = async (req, res) => res.json(await findOr404(req.valid.params.id));
+
+export const getProductReviews = async (req, res) => res.json(await Review.publishedFor(req.valid.params.id));
 
 export const getProductsByCategory = async (req, res) =>
   res.json(await Product.findAll({ ...req.valid.query, category: req.valid.params.category }));

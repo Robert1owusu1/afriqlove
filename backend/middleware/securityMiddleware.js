@@ -1,6 +1,7 @@
 import helmet from 'helmet';
 import cors from 'cors';
 import { env, primaryFrontendUrl } from '../config/env.js';
+import { reportProblem } from '../services/problems.js';
 import { HttpError } from '../utils/httpError.js';
 
 const allowedOrigins = new Set(env.FRONTEND_URL);
@@ -11,7 +12,7 @@ export const setupSecurity = (app) => {
     origin: (origin, done) => done(null, Boolean(origin) && allowedOrigins.has(origin)),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    allowedHeaders: ['Content-Type'],
+    allowedHeaders: ['Content-Type', 'X-Order-Token'],
   }));
   // The API returns JSON and images, so pages, scripts and frames are all blocked.
   app.use(helmet({
@@ -24,6 +25,9 @@ export const setupSecurity = (app) => {
 export const requireTrustedOrigin = (req, res, next) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   if (!allowedOrigins.has(req.get('origin'))) {
+    // One of the shop's own addresses is missing from FRONTEND_URL, so nobody can check out there.
+    const [, host] = /^https:\/\/((?:[\w-]*afriqlove[\w-]*|ecom-[\w-]+)(?:\.[\w-]+)+)$/i.exec(req.get('origin') ?? '') ?? [];
+    if (host) reportProblem({ source: 'server', message: `The shop was opened at ${host}, which is not in FRONTEND_URL. Orders and sign in do not work there.` });
     throw new HttpError(403, `This address cannot take orders or sign you in. Please open the shop at ${primaryFrontendUrl}`);
   }
   next();

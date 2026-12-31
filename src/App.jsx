@@ -21,6 +21,8 @@ const DeliveryAndPayment = lazy(() => import('./Pages/Help/DeliveryAndPayment'))
 const Privacy = lazy(() => import('./Pages/Help/Privacy'));
 const CartPage = lazy(() => import('./Pages/Cartpage/CartPge'));
 const CheckoutPage = lazy(() => import('./Pages/CheckoutPage/checkout'));
+const TrackOrder = lazy(() => import('./Pages/Track/TrackOrder'));
+const OrderPage = lazy(() => import('./Pages/Track/OrderPage'));
 const UserProfile = lazy(() => import('./Pages/UserProfile/UserProfile'));
 const NotFound = lazy(() => import('./Pages/NotFound'));
 const Login = lazy(() => import('./components/login/Login'));
@@ -48,9 +50,11 @@ const App = () => (
             <Route path="/delivery" element={<DeliveryAndPayment />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/cartpage" element={<CartPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/track" element={<TrackOrder />} />
+            <Route path="/order/:id" element={<OrderPage />} />
             <Route element={<PrivateRoute />}>
               <Route path="/profile" element={<UserProfile />} />
-              <Route path="/checkout" element={<CheckoutPage />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Route>

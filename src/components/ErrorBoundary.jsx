@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { reportProblem } from '../problems';
 import { ErrorState } from './ui/States';
 
 // Shown if a page breaks, or if its code cannot be downloaded on a weak connection.
@@ -7,6 +8,10 @@ export default class ErrorBoundary extends Component {
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    reportProblem(`A page did not open. ${error?.name}: ${error?.message}`);
   }
 
   render() {

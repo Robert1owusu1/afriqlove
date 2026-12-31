@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import multer from 'multer';
+import { reportProblem } from '../services/problems.js';
 import { HttpError } from '../utils/httpError.js';
 
 export const notFound = (req, res, next) => next(new HttpError(404, 'Not found'));
@@ -10,7 +11,9 @@ export const notFound = (req, res, next) => next(new HttpError(404, 'Not found')
 export const errorHandler = (err, req, res, next) => {
   if (res.headersSent) return res.end();
 
+  const place = `${req.method} ${req.baseUrl}${req.route?.path ?? ''}`;
   if (err instanceof HttpError) {
+    if (err.status >= 500) reportProblem({ source: 'server', message: err.message, place });
     return res.status(err.status).json({ message: err.message, ...(err.details && { errors: err.details }) });
   }
   if (err instanceof multer.MulterError) {
@@ -22,7 +25,7 @@ export const errorHandler = (err, req, res, next) => {
 
   const id = crypto.randomUUID();
   // Database errors can quote submitted values, so only the code is logged for them.
-  console.error(`[error ${id}] ${req.method} ${req.baseUrl}${req.route?.path ?? ''}`,
-    err.sqlState ? `database error ${err.code}` : err.stack);
+  console.error(`[error ${id}] ${place}`, err.sqlState ? `database error ${err.code}` : err.stack);
+  reportProblem({ source: 'server', message: err.sqlState ? `Database error ${err.code}` : `${err.name}: ${err.message}`, place });
   return res.status(500).json({ message: 'Something went wrong. Please try again.', errorId: id });
 };

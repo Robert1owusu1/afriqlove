@@ -1,5 +1,6 @@
 // One strict schema per endpoint. Unknown fields are rejected, not ignored.
 import { z } from 'zod';
+import { REGIONS } from '../config/regions.js';
 
 const text = (max) => z.string().trim().max(max);
 const requiredText = (max) => text(max).min(1);
@@ -79,6 +80,9 @@ const productFields = {
   productionTime: count.nullable(),
   isCustomizable: z.boolean(),
   featured: z.boolean(),
+  images: z.array(imagePath).max(8, 'Add up to 8 more photos'),
+  // null: not counted, so it can always be ordered.
+  stock: z.number().int().min(0).max(1000000).nullable(),
 };
 export const createProductBody = z.strictObject(productFields)
   .partial().required({ title: true, img: true, price: true, category: true });
@@ -105,7 +109,7 @@ const address = z.strictObject({
     .pipe(z.string().regex(/^(\+233|0)\d{9}$/, 'Enter a valid Ghana phone number')),
   address: requiredText(255),
   city: requiredText(100),
-  region: requiredText(100),
+  region: z.enum(REGIONS, 'Choose your region'),
   postalCode: text(20).default(''),
   country: requiredText(100),
 });
@@ -115,15 +119,21 @@ const orderItems = z.array(z.strictObject({
   size: text(50).nullable().default(null),
   color: text(50).nullable().default(null),
 })).min(1, 'Your cart is empty').max(100);
-export const quoteBody = z.strictObject({ items: orderItems });
+const discountCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,40}$/, 'This is not a discount code');
+export const quoteBody = z.strictObject({ items: orderItems, region: z.enum(REGIONS).optional(), discountCode: text(40).toUpperCase().optional() });
 export const createOrderBody = z.strictObject({
   items: orderItems,
   shippingAddress: address,
   billingAddress: address.optional(),
   paymentMethod: z.enum(['card', 'momo']),
+  discountCode: discountCode.optional(),
 });
+export const findOrderBody = z.strictObject({ orderNumber: z.string().trim().toUpperCase().min(5).max(100), email });
+export const reviewBody = z.strictObject({ productId: id, rating: z.number().int().min(1).max(5), text: text(1000).default('') });
+export const reviewStatusBody = z.strictObject({ status: z.enum(['published', 'hidden']) });
 export const updateOrderBody = z.strictObject({
   orderStatus: z.enum(['pending', 'processing', 'shipped', 'delivered', 'cancelled']),
+  note: text(300).optional(),
 });
 export const ordersQuery = z.strictObject({
   page: page.default(1),
@@ -140,6 +150,29 @@ export const analyticsQuery = z.strictObject({
 });
 export const topProductsQuery = z.strictObject({ limit: z.coerce.number().int().min(1).max(100).default(10) });
 
+// Discount codes
+export const discountBody = z.strictObject({
+  code: discountCode,
+  kind: z.enum(['percent', 'amount']),
+  value: money.refine((value) => value > 0, 'Enter a number above 0'),
+  minSpend: money.default(0),
+  startsOn: date.nullable().default(null),
+  endsOn: date.nullable().default(null),
+  maxUses: z.number().int().min(1).max(1000000).nullable().default(null),
+}).refine((body) => body.kind === 'amount' || body.value <= 90, { path: ['value'], message: 'A percentage can be 90 at most' })
+  .refine((body) => !body.startsOn || !body.endsOn || body.startsOn <= body.endsOn, { path: ['endsOn'], message: 'The last day must be after the first day' });
+export const activeBody = z.strictObject({ active: z.boolean() });
+
+// Visitor numbers and problems, sent by the website itself
+export const visitBody = z.strictObject({
+  visit: z.string().regex(/^[a-f0-9]{32}$/),
+  step: z.enum(['visit', 'product', 'cart', 'checkout', 'paid']),
+  productId: id.optional().default(0),
+  source: z.enum(['direct', 'whatsapp', 'instagram', 'tiktok', 'facebook', 'google', 'other']).default('direct'),
+});
+export const visitsQuery = z.strictObject({ days: z.coerce.number().int().min(7).max(365).default(30) });
+export const problemBody = z.strictObject({ message: requiredText(1000), place: text(300).default('') });
+
 // Payments
 export const initializePaymentBody = z.strictObject({ orderId: id, paymentMethod: z.enum(['card', 'momo']).optional() });
 export const verifyPaymentBody = z.strictObject({ reference: z.string().regex(/^[A-Za-z0-9.=-]{1,100}$/) });
@@ -151,6 +184,8 @@ export const settingsBody = z.strictObject({
   currency: z.enum(['GHS', 'USD', 'EUR', 'GBP']),
   taxRate: z.number().min(0).max(100),
   shippingCost: money,
+  // freeFrom null: delivery is never free. A region that is not listed pays shippingCost.
+  deliveryFees: z.strictObject({ freeFrom: money.nullable(), regions: z.partialRecord(z.enum(REGIONS), money) }),
   notifications: z.boolean(),
   emailNotifications: z.boolean(),
   orderAlerts: z.boolean(),

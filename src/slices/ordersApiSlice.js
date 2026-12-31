@@ -2,6 +2,9 @@
 import { ORDERS_URL } from "../constant";
 import { apiSlice } from "./apslice";
 
+// A guest proves with this token that the order is theirs.
+export const guestHeaders = (token) => (token ? { 'x-order-token': token } : {});
+
 export const ordersApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     // ✅ Create new order
@@ -56,11 +59,8 @@ export const ordersApiSlice = apiSlice.injectEndpoints({
 
     // ✅ Get order by ID - includes customer information
     getOrderById: builder.query({
-      query: (orderId) => ({
-        url: `${ORDERS_URL}/${orderId}`,
-        method: "GET",
-      }),
-      providesTags: (result, error, orderId) => [{ type: "Order", id: orderId }],
+      query: ({ orderId, token }) => ({ url: `${ORDERS_URL}/${orderId}`, headers: guestHeaders(token) }),
+      providesTags: ["Order"],
     }),
 
     // ✅ Update order status/details
@@ -78,8 +78,21 @@ export const ordersApiSlice = apiSlice.injectEndpoints({
 
     // Prices for a cart, worked out by the server
     getQuote: builder.query({
-      query: (items) => ({ url: `${ORDERS_URL}/quote`, method: "POST", body: { items } }),
+      query: ({ items, region, code }) => ({
+        url: `${ORDERS_URL}/quote`, method: "POST",
+        body: { items, ...(region && { region }), ...(code && { discountCode: code }) },
+      }),
       keepUnusedDataFor: 0,
+    }),
+
+    // Opens a guest order again: { orderNumber, email } gives { id, token }
+    findOrder: builder.mutation({
+      query: (body) => ({ url: `${ORDERS_URL}/find`, method: "POST", body }),
+    }),
+
+    reviewItem: builder.mutation({
+      query: ({ orderId, token, ...body }) => ({ url: `${ORDERS_URL}/${orderId}/reviews`, method: "POST", headers: guestHeaders(token), body }),
+      invalidatesTags: ["Order"],
     }),
   }),
 });
@@ -88,7 +101,10 @@ export const {
   useCreateOrderMutation,
   useGetAllOrdersQuery,
   useGetMyOrdersQuery,
+  useGetOrderByIdQuery,
   useLazyGetOrderByIdQuery,
+  useFindOrderMutation,
+  useReviewItemMutation,
   useUpdateOrderMutation,
   useGetQuoteQuery,
 } = ordersApiSlice;

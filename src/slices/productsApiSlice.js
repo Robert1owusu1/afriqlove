@@ -46,6 +46,11 @@ export const productsApiSlice = apiSlice.injectEndpoints({
       providesTags: (result, error, id) => [{ type: 'Product', id }],
     }),
 
+    getProductReviews: builder.query({
+      query: (productId) => `${PRODUCTS_URL}/${productId}/reviews`,
+      providesTags: ['Review'],
+    }),
+
     createProduct: builder.mutation({
       query: (productData) => ({
         url: PRODUCTS_URL,
@@ -83,6 +88,7 @@ export const {
   useGetTrendingProductsQuery,
   useGetFeaturedProductsQuery,
   useGetProductsDetailsQuery,
+  useGetProductReviewsQuery,
   useCreateProductMutation,
   useUpdateProductMutation,
   useDeleteProductMutation,

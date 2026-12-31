@@ -2,18 +2,18 @@ import crypto from 'crypto';
 import { env } from '../config/env.js';
 import { findPayment, settlePayment, startPayment } from '../services/payments.js';
 import { HttpError } from '../utils/httpError.js';
-import { findOwnedOrder } from './orderController.js';
+import { findOwnedOrder, mayOpenOrder } from './orderController.js';
 
 export const initializePayment = async (req, res) => {
   const { orderId, paymentMethod } = req.valid.body;
-  const order = await findOwnedOrder(orderId, req.user);
-  res.json(await startPayment({ order, email: req.user.email, paymentMethod }));
+  const order = await findOwnedOrder(orderId, req);
+  res.json(await startPayment({ order, email: order.email, paymentMethod }));
 };
 
 export const verifyPayment = async (req, res) => {
   const { reference } = req.valid.body;
   const payment = await findPayment(reference);
-  if (!payment || payment.userId !== req.user.id) throw new HttpError(404, 'Payment not found');
+  if (!payment || !mayOpenOrder({ id: payment.orderId, userId: payment.userId }, req)) throw new HttpError(404, 'Payment not found');
   const { status, orderId } = await settlePayment(reference);
   // A duplicate means the order was already paid; the extra payment is flagged for a refund.
   res.json({ status, orderId, paid: status === 'success' || status === 'duplicate' });

@@ -8,18 +8,23 @@ const choose = (chosen, options) => {
   return options.find((option) => option.toLowerCase() === String(chosen ?? '').toLowerCase())
     ?? (options.length === 1 ? options[0] : null);
 };
-const quantityOf = (value) => Math.min(MAX_QUANTITY, Math.max(1, Math.trunc(Number(value)) || 1));
+// stock is null when the shop does not count this cloth.
+export const mostOf = (stock) => Math.max(1, Math.min(MAX_QUANTITY, stock ?? MAX_QUANTITY));
+export const isSoldOut = ({ stock }) => stock === 0;
+const quantityOf = (value, stock) => Math.min(mostOf(stock), Math.max(1, Math.trunc(Number(value)) || 1));
 
 // Also reads carts saved by earlier versions of the site.
 export const toCartItem = (product) => {
   const sizes = list(product.sizes);
   const colors = list(product.colorsAvailable ?? product.colors);
+  const stock = Number.isInteger(product.stock) ? product.stock : null;
   return {
     id: Number(product.id),
     title: String(product.title ?? ''),
     img: product.img || product.image || '',
     price: Number(product.price) || 0,
-    quantity: quantityOf(product.quantity),
+    quantity: quantityOf(product.quantity, stock),
+    stock,
     sizes,
     colors,
     size: choose(product.selectedSize ?? product.size, sizes),
@@ -37,7 +42,7 @@ const merge = (items) => {
   for (const item of items) {
     const key = lineKey(item);
     const same = lines.get(key);
-    lines.set(key, same ? { ...same, quantity: quantityOf(same.quantity + item.quantity) } : item);
+    lines.set(key, same ? { ...same, quantity: quantityOf(same.quantity + item.quantity, item.stock) } : item);
   }
   return [...lines.values()];
 };
@@ -49,7 +54,7 @@ export const cartReducer = (items, action) => {
   switch (action.type) {
     case 'add': return merge([...items, action.item]);
     case 'remove': return items.filter((item, index) => index !== action.index);
-    case 'quantity': return change({ quantity: quantityOf(action.quantity) });
+    case 'quantity': return change({ quantity: quantityOf(action.quantity, items[action.index]?.stock) });
     case 'size': return change({ size: action.size });
     case 'color': return change({ color: action.color });
     // The shop may have changed the price, sizes or colours since the cloth was added.
