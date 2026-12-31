@@ -4,29 +4,29 @@
 import Setting from '../models/settingModel.js';
 import { clearCache } from '../middleware/cacheMiddleware.js';
 import { recordAudit } from '../services/audit.js';
+import { DEFAULT_FREE_FROM_CEDIS } from '../services/pricing.js';
 import { HttpError } from '../utils/httpError.js';
+
+// Map database keys back to frontend-friendly keys
+const toFrontend = (settings) => ({
+  siteName: settings.site_name || '',
+  email: settings.admin_email || '',
+  currency: settings.currency || 'GHS',
+  taxRate: settings.tax_rate ?? 10,
+  shippingCost: settings.shipping_cost ?? 5,
+  deliveryFees: { freeFrom: DEFAULT_FREE_FROM_CEDIS, regions: {}, ...settings.delivery_fees },
+  notifications: settings.notifications_enabled || false,
+  emailNotifications: settings.email_notifications || false,
+  orderAlerts: settings.order_alerts || false,
+  lowStockAlert: settings.low_stock_threshold || 10,
+  theme: settings.theme || 'light',
+});
 
 // @desc    Get all settings
 // @route   GET /api/settings
 // @access  Private/Admin
 export const getSettings = async (req, res) => {
-  const settings = await Setting.getAll();
-  
-  // Map database keys back to frontend-friendly keys
-  const frontendSettings = {
-    siteName: settings.site_name || '',
-    email: settings.admin_email || '',
-    currency: settings.currency || 'GHS',
-    taxRate: settings.tax_rate ?? 10,
-    shippingCost: settings.shipping_cost ?? 5,
-    notifications: settings.notifications_enabled || false,
-    emailNotifications: settings.email_notifications || false,
-    orderAlerts: settings.order_alerts || false,
-    lowStockAlert: settings.low_stock_threshold || 10,
-    theme: settings.theme || 'light'
-  };
-  
-  res.json(frontendSettings);
+  res.json(toFrontend(await Setting.getAll()));
 };
 
 // @desc    Get single setting by key
@@ -56,6 +56,7 @@ export const updateSettings = async (req, res) => {
     currency: { key: 'currency', type: 'string' },
     taxRate: { key: 'tax_rate', type: 'number' },
     shippingCost: { key: 'shipping_cost', type: 'number' },
+    deliveryFees: { key: 'delivery_fees', type: 'json' },
     notifications: { key: 'notifications_enabled', type: 'boolean' },
     emailNotifications: { key: 'email_notifications', type: 'boolean' },
     orderAlerts: { key: 'order_alerts', type: 'boolean' },
@@ -77,24 +78,9 @@ export const updateSettings = async (req, res) => {
   // Clear cache after updating settings
   clearCache('settings');
 
-  // Get updated settings to return
-  const updatedSettings = await Setting.getAll();
-  const frontendSettings = {
-    siteName: updatedSettings.site_name || '',
-    email: updatedSettings.admin_email || '',
-    currency: updatedSettings.currency || 'GHS',
-    taxRate: updatedSettings.tax_rate ?? 10,
-    shippingCost: updatedSettings.shipping_cost ?? 5,
-    notifications: updatedSettings.notifications_enabled || false,
-    emailNotifications: updatedSettings.email_notifications || false,
-    orderAlerts: updatedSettings.order_alerts || false,
-    lowStockAlert: updatedSettings.low_stock_threshold || 10,
-    theme: updatedSettings.theme || 'light'
-  };
-
   res.json({ 
     message: 'Settings updated successfully',
-    settings: frontendSettings
+    settings: toFrontend(await Setting.getAll())
   });
 };
 

@@ -10,6 +10,12 @@
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://afriqlovekente.onrender.com/api/:path*" },
     { "source": "/uploads/:path*", "destination": "https://afriqlovekente.onrender.com/uploads/:path*" },
+    { "source": "/sitemap-products.xml", "destination": "https://afriqlovekente.onrender.com/api/share/sitemap.xml" },
+    {
+      "source": "/product/:id(\\d+)",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterest|SkypeUriPreview|TikTokSpider|Iframely).*" }],
+      "destination": "https://afriqlovekente.onrender.com/api/share/product/:id"
+    },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

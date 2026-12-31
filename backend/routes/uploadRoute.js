@@ -12,7 +12,7 @@ export default (limiters) => {
   const router = express.Router();
   router.use(protect, admin);
 
-  router.post('/', limiters.uploads, receiveImage('image'), async (req, res) => {
+  router.post('/', limiters.productPhotos, receiveImage('image'), async (req, res) => {
     const { buffer, filename } = await processImage(req.file, 1600);
     const image = await saveImage('products', filename, buffer);
     res.json({ message: 'Image uploaded successfully', image, filename, size: buffer.length, mimetype: 'image/webp' });

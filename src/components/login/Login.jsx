@@ -59,6 +59,7 @@ export default function Login() {
         <button type="submit" disabled={isLoading} className="btn btn-primary w-full text-lg">{isLoading ? 'Signing in…' : 'Sign in'}</button>
       </form>
       <SocialLogin />
+      {target === '/checkout' && <Link to="/checkout" className="btn btn-outline mt-4 w-full">Continue without an account</Link>}
       <p className="mt-6 text-center">New here? <Link to={withRedirect('/register', target)} className="text-link inline-flex min-h-11 items-center">Create an account</Link></p>
     </AuthLayout>
   );

@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { apiSlice } from './slices/apslice';
 import authSliceReducer, { logout, setCredentials } from './slices/authSlice';
 import { usersApiSlice } from './slices/usersApiSlice';
+import { startCounting } from './visits';
 
 const store = configureStore({
   reducer: {
@@ -19,6 +20,9 @@ profile.unwrap()
   .catch(() => {
     if (!store.getState().auth.userInfo) store.dispatch(logout());
   })
-  .finally(() => profile.unsubscribe());
+  .finally(() => {
+    profile.unsubscribe();
+    startCounting(Boolean(store.getState().auth.userInfo?.isAdmin));
+  });
 
 export default store;

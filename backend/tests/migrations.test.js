@@ -25,8 +25,8 @@ after(async () => {
 });
 
 test('an old database is upgraded once, keeping every user and order', async () => {
-  assert.equal((await pendingMigrations()).length, 3);
-  assert.equal((await migrate()).length, 3);
+  assert.equal((await pendingMigrations()).length, 4);
+  assert.equal((await migrate()).length, 4);
   assert.deepEqual(await migrate(), []);
   assert.deepEqual(await pendingMigrations(), []);
   const [users] = await db.query('SELECT id, isEmailVerified, email_verification_token AS code FROM users ORDER BY id');

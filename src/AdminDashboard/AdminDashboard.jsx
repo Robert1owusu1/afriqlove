@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FaBox, FaChartBar, FaCog, FaHome, FaShoppingBag, FaUsers } from 'react-icons/fa';
+import { FaBox, FaChartBar, FaCog, FaExclamationTriangle, FaEye, FaHome, FaShoppingBag, FaStar, FaTag, FaUsers } from 'react-icons/fa';
 import { AdminTitle } from '../components/admin/AdminList';
 import Logo from '../components/ui/Logo';
 import { ErrorState, Loading } from '../components/ui/States';
@@ -8,10 +9,14 @@ import useLogout from '../hooks/useLogout';
 import usePageTitle from '../hooks/usePageTitle';
 import { cedis } from '../money';
 import CustomersPage from '../Pages/adminDashboardPages/Customers/CustomersPage';
+import DiscountsPage from '../Pages/adminDashboardPages/DiscountsPage';
 import OrdersPage from '../Pages/adminDashboardPages/Orders/OrdersPage';
 import ProductsPage from '../Pages/adminDashboardPages/products/ProductsPage';
+import ProblemsPage from '../Pages/adminDashboardPages/ProblemsPage';
+import ReviewsPage from '../Pages/adminDashboardPages/ReviewsPage';
 import SalesPage, { MonthlySales, Numbers } from '../Pages/adminDashboardPages/SalesPage';
 import SettingsPage from '../Pages/adminDashboardPages/SettingsPage';
+import VisitorsPage from '../Pages/adminDashboardPages/VisitorsPage';
 import { salesStats } from '../salesStats';
 import { useGetAllOrdersQuery } from '../slices/ordersApiSlice';
 
@@ -35,7 +40,11 @@ const SECTIONS = [
   { id: 'products', name: 'Products', icon: FaBox, page: ProductsPage },
   { id: 'orders', name: 'Orders', icon: FaShoppingBag, page: OrdersPage },
   { id: 'customers', name: 'Customers', icon: FaUsers, page: CustomersPage },
-  { id: 'analytics', name: 'Analytics', icon: FaChartBar, page: SalesPage },
+  { id: 'reviews', name: 'Reviews', icon: FaStar, page: ReviewsPage },
+  { id: 'discounts', name: 'Discounts', icon: FaTag, page: DiscountsPage },
+  { id: 'analytics', name: 'Sales', icon: FaChartBar, page: SalesPage },
+  { id: 'visitors', name: 'Visitors', icon: FaEye, page: VisitorsPage },
+  { id: 'problems', name: 'Problems', icon: FaExclamationTriangle, page: ProblemsPage },
   { id: 'settings', name: 'Settings', icon: FaCog, page: SettingsPage },
 ];
 
@@ -44,6 +53,12 @@ export default function AdminDashboard() {
   const [logOut, leaving] = useLogout();
   const current = SECTIONS.find(({ id }) => id === params.get('section')) ?? SECTIONS[0];
   usePageTitle(`${current.name}, shop admin`);
+  const nav = useRef(null);
+  // On a phone the sections scroll sideways, so bring the open one into view.
+  useEffect(() => {
+    const tab = nav.current.querySelector('[aria-current]');
+    nav.current.scrollLeft = tab.offsetLeft - nav.current.offsetLeft - (nav.current.clientWidth - tab.offsetWidth) / 2;
+  }, [current.id]);
   const open = (id) => {
     setParams(id === 'dashboard' ? {} : { section: id });
     window.scrollTo(0, 0);
@@ -59,9 +74,9 @@ export default function AdminDashboard() {
               <button type="button" onClick={logOut} disabled={leaving} className="text-link min-h-11 px-2 lg:px-0">Sign out</button>
             </div>
           </div>
-          <nav aria-label="Shop admin" className="grid grid-cols-3 gap-1 px-2 pb-2 sm:grid-cols-6 lg:grid-cols-1 lg:px-3">
+          <nav ref={nav} aria-label="Shop admin" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:grid lg:grid-cols-1 lg:px-3">
             {SECTIONS.map(({ id, name, icon: Icon }) => (
-              <button key={id} type="button" onClick={() => open(id)} aria-current={id === current.id ? 'page' : undefined} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-2 text-sm font-semibold lg:justify-start lg:gap-3 lg:px-4 lg:text-base ${id === current.id ? 'bg-strong text-cream' : 'hover:bg-page'}`}><Icon aria-hidden="true" className="shrink-0" />{name}</button>
+              <button key={id} type="button" onClick={() => open(id)} aria-current={id === current.id ? 'page' : undefined} className={`flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold lg:justify-start lg:gap-3 lg:px-4 lg:text-base ${id === current.id ? 'bg-strong text-cream' : 'hover:bg-page'}`}><Icon aria-hidden="true" className="shrink-0" />{name}</button>
             ))}
           </nav>
         </div>

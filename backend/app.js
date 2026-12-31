@@ -9,13 +9,16 @@ import { paystackWebhook } from './controllers/paymentController.js';
 import { errorHandler, notFound } from './middleware/errorMidleware.js';
 import { createLimiters } from './middleware/rateLimitMiddleware.js';
 import { requireTrustedOrigin, setupSecurity } from './middleware/securityMiddleware.js';
+import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import imageRoutes from './routes/imageRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import productRoutes from './routes/productRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
 import settingRoutes from './routes/settingRoutes.js';
+import shareRoutes from './routes/shareRoutes.js';
 import uploadRoutes from './routes/uploadRoute.js';
 import userRoutes from './routes/userRoutes.js';
 
@@ -37,6 +40,9 @@ export const createApp = () => {
 
   app.use('/uploads', imageRoutes);
 
+  // Counted apart, so visitor numbers never use up the requests a customer needs for shopping.
+  app.use('/api/report', reportRoutes(limiters));
+
   app.use('/api', limiters.api, requireTrustedOrigin);
   app.use(cookieParser());
   app.use(express.json({ limit: '100kb' }));
@@ -50,6 +56,8 @@ export const createApp = () => {
   app.use('/api/orders', orderRoutes(limiters));
   app.use('/api/payments', paymentRoutes(limiters));
   app.use('/api/settings', settingRoutes);
+  app.use('/api/share', shareRoutes);
+  app.use('/api/admin', adminRoutes);
   app.use('/api/profile', profileRoutes(limiters));
   app.use('/api/upload', uploadRoutes(limiters));
 

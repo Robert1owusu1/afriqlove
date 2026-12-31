@@ -1,23 +1,23 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { BRAND } from '../../../brand';
 import Dialog from '../../../components/ui/Dialog';
 import Field from '../../../components/ui/Field';
-import ProductImage from '../../../components/ui/ProductImage';
 import { errorMessage, fieldErrors } from '../../../errorMessage';
+import ProductPhotos from './ProductPhotos';
 import { KENTE_CATEGORIES } from '../../../kenteCategories';
 import { useCreateProductMutation, useUpdateProductMutation } from '../../../slices/productsApiSlice';
-import { useUploadImageMutation } from '../../../slices/uploadApiSlice';
 
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const toList = (text) => text.split(',').map((part) => part.trim()).filter(Boolean);
 const amount = (text) => (text === '' ? null : Number(text));
 
-// Ratings and review counts are not asked for: the shop has no real reviews to show.
+// Ratings are not asked for: they come from customers who bought the cloth.
 export default function ProductFormModal({ product, categories, onClose }) {
   const [form, setForm] = useState({
     title: product?.title ?? '',
-    img: product?.img ?? '',
+    // The first photo is the main one.
+    photos: [product?.img, ...(product?.images ?? [])].filter(Boolean),
+    stock: product?.stock ?? '',
     price: product?.price ?? '',
     originalPrice: product?.originalPrice ?? '',
     category: product?.category ?? '',
@@ -31,8 +31,7 @@ export default function ProductFormModal({ product, categories, onClose }) {
   const [errors, setErrors] = useState({});
   const [create, { isLoading: creating }] = useCreateProductMutation();
   const [update, { isLoading: updating }] = useUpdateProductMutation();
-  const [upload, { isLoading: uploading }] = useUploadImageMutation();
-  const file = useRef(null);
+  const [uploading, setUploading] = useState(false);
   const busy = creating || updating;
 
   const change = ({ target: { name, value, type, checked } }) => {
@@ -41,38 +40,25 @@ export default function ProductFormModal({ product, categories, onClose }) {
   };
   const props = (name, label) => ({ name, label, value: form[name], onChange: change, error: errors[name] });
 
-  const choosePhoto = async ({ target }) => {
-    const [photo] = target.files;
-    target.value = '';
-    if (!photo) return;
-    if (!PHOTO_TYPES.includes(photo.type)) return setErrors((before) => ({ ...before, img: 'Choose a JPG, PNG, WebP or GIF photo' }));
-    if (photo.size > 5 * 1024 * 1024) return setErrors((before) => ({ ...before, img: 'Choose a photo smaller than 5 MB' }));
-    const body = new FormData();
-    body.append('image', photo);
-    try {
-      const { image } = await upload(body).unwrap();
-      setForm((before) => ({ ...before, img: image }));
-      setErrors((before) => ({ ...before, img: undefined }));
-    } catch (error) {
-      setErrors((before) => ({ ...before, img: errorMessage(error, 'The photo was not saved. Please try again.') }));
-    }
-  };
-
   const save = async (event) => {
     event.preventDefault();
     const { elements } = event.currentTarget;
     const found = {
-      ...(form.img ? {} : { img: 'Add a photo' }),
+      ...(form.photos.length ? {} : { img: 'Add a photo' }),
       ...(form.title.trim() ? {} : { title: 'Enter a name' }),
       ...(form.category.trim() ? {} : { category: 'Choose or type a category' }),
       ...(Number(form.price) > 0 ? {} : { price: 'Enter a price above 0' }),
+      ...(form.stock === '' || (Number.isInteger(Number(form.stock)) && Number(form.stock) >= 0) ? {} : { stock: 'Enter a whole number, or leave it empty' }),
     };
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) return elements[first]?.focus();
     const body = {
       title: form.title.trim(),
-      img: form.img,
+      img: form.photos[0],
+      images: form.photos.slice(1),
+      // Sent only when changed, so an order that arrives while this form is open is not undone.
+      ...(product && String(form.stock) === String(product.stock ?? '') ? {} : { stock: amount(form.stock) }),
       price: Number(form.price),
       originalPrice: amount(form.originalPrice),
       category: form.category.trim(),
@@ -98,15 +84,13 @@ export default function ProductFormModal({ product, categories, onClose }) {
       <form onSubmit={save} noValidate className="grid gap-5 sm:grid-cols-2">
         {errors.form && <p role="alert" className="rounded-md bg-danger-soft p-4 font-semibold sm:col-span-2">{errors.form}</p>}
         <div className="sm:col-span-2">
-          <p className="mb-1.5 font-semibold">Photo</p>
-          <div className="flex flex-wrap items-center gap-4">
-            <ProductImage src={form.img} alt="Product" className="h-32 w-24 rounded-md" />
-            <div>
-              <button type="button" name="img" onClick={() => file.current.click()} disabled={uploading} aria-describedby="photo-note" className="btn btn-outline">{uploading ? 'Saving photo…' : form.img ? 'Change photo' : 'Add photo'}</button>
-              <p id="photo-note" className={`mt-2 text-sm ${errors.img ? 'font-semibold text-danger' : 'text-muted'}`}>{errors.img ?? 'JPG, PNG, WebP or GIF, up to 5 MB.'}</p>
-            </div>
-            <input ref={file} type="file" accept={PHOTO_TYPES.join(',')} onChange={choosePhoto} className="hidden" aria-label="Choose a product photo" />
-          </div>
+          <ProductPhotos
+            photos={form.photos}
+            error={errors.img ?? errors.images}
+            onError={(img) => setErrors((before) => ({ ...before, img, images: undefined }))}
+            onBusy={setUploading}
+            onChange={(update) => setForm((before) => ({ ...before, photos: update(before.photos) }))}
+          />
         </div>
         <Field {...props('title', 'Name')} maxLength={255} className="sm:col-span-2" />
         <Field {...props('category', 'Category')} maxLength={100} list="kente-categories" hint="Choose one or type a new one." />
@@ -114,6 +98,7 @@ export default function ProductFormModal({ product, categories, onClose }) {
         <Field {...props('tag', 'Label on the photo')} maxLength={100} optional hint="Only something true, such as New." />
         <Field {...props('price', `Price in ${BRAND.currency}`)} type="number" inputMode="decimal" min="0.01" step="0.01" />
         <Field {...props('originalPrice', `Old price in ${BRAND.currency}`)} type="number" inputMode="decimal" min="0" step="0.01" optional hint="Fill in only if you really sold it at this price." />
+        <Field {...props('stock', 'How many you have')} type="number" inputMode="numeric" min="0" step="1" optional hint="Goes down by itself when an order is paid. At 0 the cloth shows as sold out. Leave empty if you can always make more." className="sm:col-span-2" />
         <Field {...props('sizes', 'Sizes or yards')} optional hint="Separate with commas, such as 2 yards, 6 yards." />
         <Field {...props('colors', 'Colours')} optional hint="Separate with commas, such as Gold, Green." />
         <Field {...props('material', 'Material')} maxLength={100} optional className="sm:col-span-2" />

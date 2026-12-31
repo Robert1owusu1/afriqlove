@@ -16,6 +16,9 @@ export const BRAND = Object.freeze({
 // A WhatsApp link with the message already written. The customer still presses send.
 export const whatsappWith = (message) => `${BRAND.whatsappLink}?text=${encodeURIComponent(message)}`;
 
+// To a customer's own Ghana number, for the shop admin.
+export const whatsappTo = (phone, message) => `https://wa.me/${String(phone).replace(/\D/g, '').replace(/^0/, '233')}?text=${encodeURIComponent(message)}`;
+
 export const CUSTOM_ORDER_MESSAGE = `Hello ${BRAND.name}, I would like to order custom kente.
 
 Colours:

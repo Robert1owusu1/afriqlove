@@ -3,5 +3,8 @@ Disallow: /admin
 Disallow: /profile
 Disallow: /checkout
 Disallow: /cartpage
+Disallow: /order/
+Disallow: /track
 
 Sitemap: https://afriqlovekente.vercel.app/sitemap.xml
+Sitemap: https://afriqlovekente.vercel.app/sitemap-products.xml

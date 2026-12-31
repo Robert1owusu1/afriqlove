@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { BRAND as emailBrand } from '../backend/config/brand.js';
-import { BRAND, whatsappWith } from '../src/brand.js';
+import { BRAND, whatsappTo, whatsappWith } from '../src/brand.js';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
@@ -26,6 +26,7 @@ test('the phone, WhatsApp, Instagram and TikTok details are the shop\'s own', ()
   });
   for (const [name, value] of Object.entries(emailBrand)) assert.equal(value, BRAND[name], `backend/config/brand.js ${name}`);
   assert.equal(whatsappWith('A & B'), 'https://wa.me/233592197442?text=A%20%26%20B');
+  for (const phone of ['0241234567', '+233241234567']) assert.equal(whatsappTo(phone, 'Hi'), 'https://wa.me/233241234567?text=Hi');
 });
 
 test('no old name, number or filler text is left where a customer or admin could see it', async () => {
@@ -66,6 +67,6 @@ test('every link inside the shop leads to a page that exists', async () => {
 
 test('the browser never sends a price or a payment status', async () => {
   const checkout = await read('src/Pages/CheckoutPage/checkout.jsx');
-  assert.match(checkout, /const body = \{ items, shippingAddress, paymentMethod: method \};/);
+  assert.match(checkout, /const body = \{ items, shippingAddress, paymentMethod: method, \.\.\.\(discountCode && \{ discountCode \}\) \};/);
   for (const file of await filesIn('src/slices/', /\.js$/)) assert.doesNotMatch(await read(file), /totalAmount|paymentStatus:|\bprice\b|\btotal\b/, file);
 });

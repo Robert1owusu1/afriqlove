@@ -115,7 +115,7 @@ export default function Navbar() {
 
       {open && (
         <nav aria-label="Menu" className="container max-h-[calc(100dvh-11rem)] overflow-y-auto border-t pb-4 pt-2 lg:hidden">
-          {[...LINKS, ...TRENDING, ...(userInfo ? [{ name: 'Profile and orders', to: '/profile' }, ...(userInfo.isAdmin ? [{ name: 'Manage shop', to: '/admin' }] : [])] : [])].map(({ name, to }) => (
+          {[...LINKS, ...TRENDING, ...(userInfo ? [{ name: 'Profile and orders', to: '/profile' }, ...(userInfo.isAdmin ? [{ name: 'Manage shop', to: '/admin' }] : [])] : [{ name: 'Track your order', to: '/track' }])].map(({ name, to }) => (
             <NavLink key={to} to={to} end onClick={() => setOpenedOn('')} className={({ isActive }) => `flex min-h-12 items-center rounded-lg px-3 font-medium hover:bg-gold/15 ${isActive ? 'bg-gold/15 text-accent' : ''}`}>{name}</NavLink>
           ))}
           {!userInfo && <div className="mt-3 grid grid-cols-2 gap-3"><Link to="/login" className="btn btn-primary">Sign in</Link><Link to="/register" className="btn btn-outline">Create account</Link></div>}

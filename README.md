@@ -27,6 +27,22 @@ Render erases its disk on every restart, so the live API keeps photos in R2. Unt
 
 4. After Render restarts, edit each product in the admin pages and add its photo again. Photos lost earlier cannot be brought back.
 
+## Running the shop
+
+Everything here is in the shop admin.
+
+- **Products**: up to 9 photos each, and how many you have. The number goes down when an order is paid. While someone pays, their
+  cloth is held for 15 minutes. Leave the number empty for cloth you can always make again.
+- **Settings**: the delivery fee for each region, and from which amount delivery is free. Until you save your own, delivery is
+  free from GH₵ 50.
+- **Orders**: changing the status emails the customer. A paid order that you cancel goes back into stock, but you refund the money in Paystack.
+- **Reviews**: only customers who received a cloth can review it, and nothing shows until you publish it.
+- **Discounts**: codes with an end date and a limit. A code counts as used when the order is paid.
+- **Visitors**: counted without cookies or names. End the links in your profiles with `?from=instagram` or `?from=tiktok` to see where people come from.
+- **Problems**: faults on the website and the server. New ones are emailed to the shop email in Settings, once a day at most.
+
+Emails are sent only when the `EMAIL_` settings are filled in.
+
 ## Website address
 
 Customers use https://afriqlovekente.vercel.app. The API takes orders only from the addresses in `FRONTEND_URL`, and

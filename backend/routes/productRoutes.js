@@ -14,6 +14,7 @@ router.get('/featured', validate({ query }), products.getFeaturedProducts);
 router.get('/trending', validate({ query }), products.getTrendingProducts);
 router.get('/category/:category', validate({ params: schema.categoryParams, query }), products.getProductsByCategory);
 router.get('/:id', validate({ params: schema.idParams }), products.getProductById);
+router.get('/:id/reviews', validate({ params: schema.idParams }), products.getProductReviews);
 
 // Admin
 router.post('/', protect, admin, validate({ body: schema.createProductBody }), products.createProduct);

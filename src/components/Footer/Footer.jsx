@@ -7,7 +7,7 @@ import { CONTACTS, OutLink } from '../ui/ContactLinks';
 
 const FACTS = [[FaCreditCard, 'Mobile Money and card payments'], [FaTruck, 'Delivery in Ghana'], [FaPalette, 'Custom kente in your colours']];
 const GROUPS = [
-  { title: 'Shop', links: [['All Products', '/products'], ['Featured Kente', '/topproducts'], ['Trending Kente', '/trendingproducts'], ['Your cart', '/cartpage']] },
+  { title: 'Shop', links: [['All Products', '/products'], ['Featured Kente', '/topproducts'], ['Trending Kente', '/trendingproducts'], ['Track your order', '/track']] },
   { title: 'Explore', links: [['About Us', '/aboutus'], ['Contact Us', '/contactus'], ['Delivery and payment', '/delivery'], ['Your profile', '/profile']] },
 ];
 const link = 'inline-flex min-h-11 items-center gap-3 hover:text-gold lg:min-h-9';

@@ -28,6 +28,12 @@ export const createLimiters = () => ({
   credentials: limiter(15, 5, { keyGenerator: byUser, skipSuccessfulRequests: true }),
   oauth: limiter(15, 30),
   orders: limiter(1, 10, { keyGenerator: byUser }),
-  payments: limiter(15, 30, { keyGenerator: byUser }),
+  // Phones on one mobile network can share an address, so guests get more room.
+  payments: limiter(15, (req) => (req.user ? 30 : 120), { keyGenerator: byUser }),
+  findOrder: limiter(15, 10),
+  reviews: limiter(60, 30),
+  visits: limiter(15, 600),
+  problems: limiter(60, 30),
   uploads: limiter(60, 20, { keyGenerator: byUser }),
+  productPhotos: limiter(60, 300, { keyGenerator: byUser }),
 });
