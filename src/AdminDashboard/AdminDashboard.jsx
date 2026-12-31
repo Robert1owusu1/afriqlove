@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FaBox, FaChartBar, FaCog, FaExclamationTriangle, FaEye, FaHome, FaShoppingBag, FaStar, FaTag, FaUsers } from 'react-icons/fa';
 import { AdminTitle } from '../components/admin/AdminList';
+import SetupList from '../components/admin/SetupList';
 import Logo from '../components/ui/Logo';
 import { ErrorState, Loading } from '../components/ui/States';
 import { errorMessage } from '../errorMessage';
@@ -28,6 +29,7 @@ const Dashboard = () => {
   return (
     <>
       <AdminTitle title="Dashboard" />
+      <SetupList hideWhenDone />
       <Numbers items={[['Paid orders to prepare', stats.toPrepare], ['Waiting for payment', stats.unpaid], ['Paid sales', cedis(stats.total)], ['All orders', orders.length]]} />
       <div className="mt-10 max-w-3xl"><MonthlySales months={stats.byMonth} /></div>
       {orders.length === 1000 && <p className="mt-6 text-muted">These numbers use the latest 1,000 orders.</p>}
